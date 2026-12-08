@@ -20,5 +20,7 @@ private:
 		Class
 	};
 	
-	static std::expected<AddOption, CommandError> GetOptionType(const std::vector<std::string>& args);
+	static std::expected<AddOption, CommandError> GetOptionType(std::string_view optionString);
+	
+	static CommandError ValidatePaths(const std::span<const std::string>& args);
 };
