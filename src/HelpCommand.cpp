@@ -100,6 +100,33 @@ camko help [COMMAND]
 
 ARGS:
 <COMMAND>    The subcommand to show help for
+)"},
+	{"add",
+R"(
+Usage: camko add <option> <path>...
+
+Creates new header files, source files or classes in the current camko project.
+
+Options:
+	header	Create <header-directory>/<path>.h
+	source	Create the header, plus <source-directory>/<path>.cpp
+	class	Create the header and source, with an empty class named after the file
+
+Arguments:
+	path	Path of the new file, relative to the header or source directory, without
+		an extension. The last part is the file name and any missing directories
+		are created. Multiple paths can be given.
+
+Notes:
+	- Must be run from inside a camko project.
+	- Paths must be relative: they may not start with '/' or contain '..'.
+	- Existing files are never overwritten; the command fails instead.
+	- Paths are processed in order and the command stops at the first error.
+
+Examples:
+	camko add header utils
+	camko add source networking/client
+	camko add class shapes/Circle shapes/Square
 )"}
 };
 
