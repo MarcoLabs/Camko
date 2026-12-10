@@ -23,9 +23,9 @@ private:
 	static std::expected<AddOption, CommandError> GetOptionType(std::string_view optionString);
 	
 	static CommandError ValidatePaths(const std::span<const std::string>& args);
-	static CommandError AddOptionToProject(AddOption addOption, const std::filesystem::path& optionPath, std::string_view optionName);
+	static CommandError AddOptionToProject(AddCommand::AddOption addOption, const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName);
 
-	static CommandError CreateHeaderAt(const std::filesystem::path& optionPath, std::string_view optionName);
-	static CommandError CreateSourceAt(const std::filesystem::path& optionPath, std::string_view optionName);
-	static CommandError CreateClassAt (const std::filesystem::path& optionPath, std::string_view optionName);
+	static CommandError CreateHeaderAt(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName);
+	static CommandError CreateSourceAt(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName);
+	static CommandError CreateClassAt (const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName);
 };

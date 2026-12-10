@@ -1,6 +1,7 @@
 #include "AddCommand.h"
 #include "CommandError.h"
 #include "Utils/General.h"
+#include "marco/utils/FileUtils.h"
 #include <expected>
 #include <filesystem>
 #include <format>
@@ -39,13 +40,19 @@ CommandError AddCommand::Execute(const Config& config, const std::vector<std::st
 	
 	for (const auto& path : paths)
 	{
-		std::filesystem::path directory = std::filesystem::path(*projectRoot / path / "..").lexically_normal();
+		std::filesystem::path directory = (std::filesystem::path(path) / "..").lexically_normal();
 		std::string_view targetOptionName = path;
 
 		if (const auto pos = path.find_last_of('/');
 			pos != std::string::npos)
 		{
 			targetOptionName.remove_prefix(pos + 1);
+		}
+
+		CommandError result = AddOptionToProject(*option, config, *projectRoot, directory, targetOptionName);
+		if (! result.valid)
+		{
+			return result;
 		}
 	}
 	
@@ -90,14 +97,14 @@ CommandError AddCommand::ValidatePaths(const std::span<const std::string>& paths
 	return CommandError{true, "No errors occured"};
 }
 
-CommandError AddCommand::AddOptionToProject(AddCommand::AddOption addOption, const std::filesystem::path& optionPath, std::string_view optionName)
+CommandError AddCommand::AddOptionToProject(AddCommand::AddOption addOption, const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
 	try
 	{
 		std::error_code ec{};
 		
 		std::filesystem::create_directories(optionPath, ec);
-		if (ec != std::errc::file_exists)
+		if (ec)
 		{
 			return CommandError{false, std::format("Error while creating path to option. Error: {}", ec.message())};
 		}
@@ -105,13 +112,13 @@ CommandError AddCommand::AddOptionToProject(AddCommand::AddOption addOption, con
 		switch (addOption)
 		{
 			case AddOption::Header:
-				
+				CreateHeaderAt(config, projectRoot, optionPath, optionName);
 				break;
 			case AddOption::Source:
-
+				CreateSourceAt(config, projectRoot, optionPath, optionName);
 				break;
 			case AddOption::Class:
-
+				CreateClassAt(config, projectRoot, optionPath, optionName);
 				break;
 		}
 	}
@@ -123,17 +130,31 @@ CommandError AddCommand::AddOptionToProject(AddCommand::AddOption addOption, con
 	return CommandError{true, "No errors occured"};
 }
 
-CommandError AddCommand::CreateHeaderAt(const std::filesystem::path& optionPath, std::string_view optionName)
+CommandError AddCommand::CreateHeaderAt(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
+	std::string filename = std::format("{}.h", optionName);
+
+	std::println("projectRoot: {}\nheaderDir: {}\noptionPath: {}\nfilename: {}", projectRoot.string(), config.buildConfig.headerDirectory, optionPath.string(), filename);
+	std::filesystem::path headerFilePath(projectRoot / config.buildConfig.headerDirectory / optionPath / filename);
 	
+	if (std::filesystem::exists(headerFilePath))
+	{
+		return CommandError{false, std::format("Could not create header file. {} already exists", (optionPath / filename).string())};
+	}
+	
+	Marco::WriteFile(headerFilePath, R"(#pragma once
+)");
+	std::println("Created file under {}", headerFilePath.string());
+
+	return CommandError{true, "No errors occured"};
 }
 
-CommandError AddCommand::CreateSourceAt(const std::filesystem::path& optionPath, std::string_view optionName)
+CommandError AddCommand::CreateSourceAt(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
-	
+	CreateHeaderAt(config, projectRoot, optionPath, optionName);
 }
 
-CommandError AddCommand::CreateClassAt (const std::filesystem::path& optionPath, std::string_view optionName)
+CommandError AddCommand::CreateClassAt(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
 	
 }
