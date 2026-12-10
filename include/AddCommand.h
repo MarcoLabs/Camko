@@ -28,4 +28,6 @@ private:
 	static CommandError CreateHeaderAt(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName);
 	static CommandError CreateSourceAt(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName);
 	static CommandError CreateClassAt (const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName);
+
+	static CommandError CreateDirectories(const std::filesystem::path& directories);
 };

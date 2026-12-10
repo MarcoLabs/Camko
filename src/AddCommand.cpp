@@ -99,32 +99,24 @@ CommandError AddCommand::ValidatePaths(const std::span<const std::string>& paths
 
 CommandError AddCommand::AddOptionToProject(AddCommand::AddOption addOption, const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
-	try
+	CommandError result{};
+	
+	switch (addOption)
 	{
-		std::error_code ec{};
-		
-		std::filesystem::create_directories(optionPath, ec);
-		if (ec)
-		{
-			return CommandError{false, std::format("Error while creating path to option. Error: {}", ec.message())};
-		}
-
-		switch (addOption)
-		{
-			case AddOption::Header:
-				CreateHeaderAt(config, projectRoot, optionPath, optionName);
-				break;
-			case AddOption::Source:
-				CreateSourceAt(config, projectRoot, optionPath, optionName);
-				break;
-			case AddOption::Class:
-				CreateClassAt(config, projectRoot, optionPath, optionName);
-				break;
-		}
+		case AddOption::Header:
+			result = CreateHeaderAt(config, projectRoot, optionPath, optionName);
+			break;
+		case AddOption::Source:
+			result = CreateSourceAt(config, projectRoot, optionPath, optionName);
+			break;
+		case AddOption::Class:
+			result = CreateClassAt(config, projectRoot, optionPath, optionName);
+			break;
 	}
-	catch (std::bad_alloc e)
+
+	if (! result.valid)
 	{
-		return CommandError{false, "std::bad_alloc thrown. Not enough memory in system"};
+		return result;
 	}
 
 	return CommandError{true, "No errors occured"};
@@ -134,27 +126,82 @@ CommandError AddCommand::CreateHeaderAt(const Config& config, const std::filesys
 {
 	std::string filename = std::format("{}.h", optionName);
 
-	std::println("projectRoot: {}\nheaderDir: {}\noptionPath: {}\nfilename: {}", projectRoot.string(), config.buildConfig.headerDirectory, optionPath.string(), filename);
 	std::filesystem::path headerFilePath(projectRoot / config.buildConfig.headerDirectory / optionPath / filename);
 	
-	if (std::filesystem::exists(headerFilePath))
+	if (! std::filesystem::exists(headerFilePath))
 	{
-		return CommandError{false, std::format("Could not create header file. {} already exists", (optionPath / filename).string())};
+		CommandError result = CreateDirectories((headerFilePath / "..").lexically_normal());
+		if (! result.valid)
+		{
+			return result;
+		}
+	}
+	else
+	{
+		return CommandError{false, std::format("Could not create header file. {} already exists", headerFilePath.string())};
 	}
 	
 	Marco::WriteFile(headerFilePath, R"(#pragma once
 )");
-	std::println("Created file under {}", headerFilePath.string());
+	std::println("headerFilePath: {}", headerFilePath.string());
 
 	return CommandError{true, "No errors occured"};
 }
 
 CommandError AddCommand::CreateSourceAt(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
-	CreateHeaderAt(config, projectRoot, optionPath, optionName);
+	CommandError result = CreateHeaderAt(config, projectRoot, optionPath, optionName);
+	if (! result.valid)
+	{
+		return result;
+	}
+
+	std::string headerFilename = std::format("{}.h", optionName);
+	std::filesystem::path headerFilePath = std::filesystem::path(projectRoot / config.buildConfig.headerDirectory / optionPath / headerFilename).lexically_normal(); // get rid of the ./ after the path
+
+	std::string sourceFilename = std::format("{}.cpp", optionName);
+	std::filesystem::path sourceFilePath(projectRoot / config.buildConfig.sourceDirectory / optionPath / sourceFilename);
+
+	if (! std::filesystem::exists(sourceFilePath))
+	{
+		CommandError result = CreateDirectories((sourceFilePath / "..").lexically_normal());
+		if (! result.valid)
+		{
+			return result;
+		}
+	}
+	else
+	{
+		return CommandError{false, std::format("Could not create source file. {} already exists", sourceFilePath.string())};
+	}
+
+	Marco::WriteFile(sourceFilePath, std::format(R"(#include "{}"
+)", headerFilePath.string()));
+	
+	return CommandError{true, "No errors occured"};
 }
 
 CommandError AddCommand::CreateClassAt(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
 	
+}
+
+CommandError AddCommand::CreateDirectories(const std::filesystem::path& directories)
+{
+	try
+	{
+		std::error_code ec{};
+
+		std::filesystem::create_directories(directories, ec);
+		if (ec)
+		{
+			return CommandError{false, std::format("Error while creating path to option. Error: {}", ec.message())};
+		}
+	}
+	catch (const std::bad_alloc& e)
+	{
+		return CommandError{false, "std::bad_alloc thrown. Not enough memory in system"};
+	}
+
+	return CommandError{true, "No errors occured"};
 }
