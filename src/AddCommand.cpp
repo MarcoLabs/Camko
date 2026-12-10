@@ -7,7 +7,6 @@
 #include <format>
 #include <fstream>
 #include <new>
-#include <print>
 #include <span>
 #include <string_view>
 #include <system_error>
@@ -144,7 +143,6 @@ CommandError AddCommand::CreateHeaderAt(const Config& config, const std::filesys
 	
 	Marco::WriteFile(headerFilePath, R"(#pragma once
 )");
-	std::println("headerFilePath: {}", headerFilePath.string());
 
 	return CommandError{true, "No errors occured"};
 }
@@ -191,9 +189,6 @@ CommandError AddCommand::CreateClassAt(const Config& config, const std::filesyst
 
 	std::string headerFilename = std::format("{}.h", optionName);
 	std::filesystem::path headerFilePath(projectRoot / config.buildConfig.headerDirectory / optionPath / headerFilename);
-
-	std::string sourceFilename = std::format("{}.cpp", optionName);
-	std::filesystem::path sourceFilePath(projectRoot / config.buildConfig.sourceDirectory / optionPath / sourceFilename);
 
 	std::ofstream headerFile(headerFilePath, std::ofstream::app);
 	if (! headerFile.is_open())
