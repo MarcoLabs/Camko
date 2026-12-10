@@ -5,6 +5,7 @@
 #include <expected>
 #include <filesystem>
 #include <format>
+#include <fstream>
 #include <new>
 #include <print>
 #include <span>
@@ -156,9 +157,6 @@ CommandError AddCommand::CreateSourceAt(const Config& config, const std::filesys
 		return result;
 	}
 
-	std::string headerFilename = std::format("{}.h", optionName);
-	std::filesystem::path headerFilePath = std::filesystem::path(projectRoot / config.buildConfig.headerDirectory / optionPath / headerFilename).lexically_normal(); // get rid of the ./ after the path
-
 	std::string sourceFilename = std::format("{}.cpp", optionName);
 	std::filesystem::path sourceFilePath(projectRoot / config.buildConfig.sourceDirectory / optionPath / sourceFilename);
 
@@ -175,6 +173,8 @@ CommandError AddCommand::CreateSourceAt(const Config& config, const std::filesys
 		return CommandError{false, std::format("Could not create source file. {} already exists", sourceFilePath.string())};
 	}
 
+	std::filesystem::path headerFilePath = (optionPath / std::format("{}.h", optionName)).lexically_normal();
+	
 	Marco::WriteFile(sourceFilePath, std::format(R"(#include "{}"
 )", headerFilePath.string()));
 	
@@ -183,7 +183,36 @@ CommandError AddCommand::CreateSourceAt(const Config& config, const std::filesys
 
 CommandError AddCommand::CreateClassAt(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
+	CommandError result = CreateSourceAt(config, projectRoot, optionPath, optionName);
+	if (! result.valid)
+	{
+		return result;
+	}
+
+	std::string headerFilename = std::format("{}.h", optionName);
+	std::filesystem::path headerFilePath(projectRoot / config.buildConfig.headerDirectory / optionPath / headerFilename);
+
+	std::string sourceFilename = std::format("{}.cpp", optionName);
+	std::filesystem::path sourceFilePath(projectRoot / config.buildConfig.sourceDirectory / optionPath / sourceFilename);
+
+	std::ofstream headerFile(headerFilePath, std::ofstream::app);
+	if (! headerFile.is_open())
+	{
+		return CommandError{false, "Could not open the header file while updating it. Does the file exist?"};
+	}
 	
+	headerFile << std::format(R"(
+class {}
+{{
+public:
+
+private:
+}};
+)", optionName);
+
+	headerFile.close();
+
+	return CommandError{true, "No errors occured"};
 }
 
 CommandError AddCommand::CreateDirectories(const std::filesystem::path& directories)
