@@ -40,7 +40,7 @@ CommandError AddCommand::Execute(const Config& config, const std::vector<std::st
 	
 	for (const auto& path : paths)
 	{
-		std::filesystem::path directory = (std::filesystem::path(path) / "..").lexically_normal();
+		std::filesystem::path directory = std::filesystem::path(path).parent_path();
 		std::string_view targetOptionName = path;
 
 		if (const auto pos = path.find_last_of('/');
@@ -130,7 +130,7 @@ CommandError AddCommand::CreateHeaderAt(const Config& config, const std::filesys
 	
 	if (! std::filesystem::exists(headerFilePath))
 	{
-		CommandError result = CreateDirectories((headerFilePath / "..").lexically_normal());
+		CommandError result = CreateDirectories(headerFilePath.parent_path());
 		if (! result.valid)
 		{
 			return result;
@@ -164,7 +164,7 @@ CommandError AddCommand::CreateSourceAt(const Config& config, const std::filesys
 
 	if (! std::filesystem::exists(sourceFilePath))
 	{
-		CommandError result = CreateDirectories((sourceFilePath / "..").lexically_normal());
+		CommandError result = CreateDirectories(sourceFilePath.parent_path());
 		if (! result.valid)
 		{
 			return result;
