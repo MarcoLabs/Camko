@@ -22,6 +22,7 @@
 	- [`camko run`](#camko-run)
 	- [`camko test`](#camko-test)
 	- [`camko examples`](#camko-examples)
+	- [`camko add`](#camko-add)
 	- [`camko --regenerate-config`](#camko---regenerate-config)
 	- [`camko help`](#camko-help)
 - [Configuration reference (`camko.toml`)](#configuration-reference-configtoml)
@@ -225,6 +226,65 @@ Running udp_example
 
 - Examples are run in sequence, one at a time — if one blocks on input or hangs, subsequent examples won't start until it finishes or is killed.
 
+### `camko add`
+
+```
+camko add <option> <path>...
+```
+
+Creates new header files, source files or classes inside an existing camko project, so you don't have to create the files and directories by hand.
+
+- `option` - what to create: `header`, `source` or `class`. Any other value is an error.
+- `path` - one or more paths for the new files, relative to the project's header or source directory. The last part of the path is the name of the new file (without an extension) and every directory before it is created if it doesn't exist yet. Multiple paths can be given in one command.
+
+| Option   | Creates | Contents |
+|----------|---------|----------|
+| `header` | `<header-directory>/<path>.h` | `#pragma once` |
+| `source` | The header above, plus `<source-directory>/<path>.cpp` | The header with `#pragma once`, and a source file that includes it |
+| `class`  | The header and source above | Same as `source`, with an empty class named after the file added to the header |
+
+The header and source directories are the ones set by `header-directory` and `source-directory` in [`[build]`](#build), so `camko add` follows your configuration rather than assuming `include/` and `src/`.
+
+```bash
+# include/utils.h
+camko add header utils
+
+# include/networking/client.h and src/networking/client.cpp
+camko add source networking/client
+
+# include/shapes/circle.h and src/shapes/circle.cpp, with a Circle class in the header
+camko add class shapes/Circle
+
+# Add several at once
+camko add class shapes/Circle shapes/Square
+```
+
+The source file includes its header by the path relative to the header directory, so `camko add source networking/client` produces a `src/networking/client.cpp` containing:
+
+```cpp
+#include "networking/client.h"
+```
+
+And `camko add class shapes/Circle` produces an `include/shapes/Circle.h` containing:
+
+```cpp
+#pragma once
+
+class Circle
+{
+public:
+
+private:
+};
+```
+
+- Must be run from inside a camko project.
+- Paths must be relative. A path may not start with `/` or contain `..`.
+- camko never overwrites anything. If a file it would create already exists, the command fails with an error. Since `source` and `class` also create the header, they fail if the header already exists, even when the `.cpp` file doesn't.
+- When several paths are given, they are processed in order and the command stops at the first error. Files created before the error are kept.
+- The class name is taken from the file name exactly as written - camko does not change its case. `camko add class shapes/Circle` creates `class Circle`, while `camko add class shapes/circle` creates `class circle`.
+- New files are picked up automatically by the next `camko build`, since sources are globbed when `.camko/CMakeLists.txt` is generated.
+
 ### `camko --regenerate-config`
 
 ```
@@ -248,7 +308,7 @@ camko help [command]
 
 Prints general help, or detailed help for a specific command.
 
-- `command` - the subcommand to show help for (`init`, `build`, `run`, `test`, or `examples`). Optional; if omitted, camko prints its general help/usage summary.
+- `command` - the subcommand to show help for (`init`, `add`, `build`, `run`, `test`, or `examples`). Optional; if omitted, camko prints its general help/usage summary.
 - Running `camko help [command]` shows the same text as running that command with `-h` or `--help`.
 - Passing an unrecognized command name reports an error and points you back to `camko help [COMMAND]`.
 
