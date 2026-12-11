@@ -71,3 +71,23 @@ std::error_code utils::RemoveAllFoldersFrom(const std::filesystem::path& path, c
 
 	return ec;
 }
+
+CommandError utils::CreateDirectories(const std::filesystem::path& path)
+{
+	try
+	{
+		std::error_code ec{};
+
+		std::filesystem::create_directories(path, ec);
+		if (ec)
+		{
+			return CommandError{false, std::format("Error while creating path to option. Error: {}", ec.message())};
+		}
+	}
+	catch (const std::bad_alloc& e)
+	{
+		return CommandError{false, "std::bad_alloc thrown. Not enough memory in system"};
+	}
+
+	return CommandError{true, "No errors occured"};
+}
