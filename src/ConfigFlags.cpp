@@ -122,7 +122,9 @@ CommandError ConfigFlags::Apply(Config *config, const std::vector<std::string> &
 		Bind("enable-examples",    &Config::examplesConfig, &ExamplesConfig::enableExamples),
 		Bind("examples-directory", &Config::examplesConfig, &ExamplesConfig::examplesDirectory),
 
-		Bind("preserve-cache", &Config::extrasConfig, &ExtrasConfig::preserveCache)
+		Bind("preserve-cache", &Config::extrasConfig, &ExtrasConfig::preserveCache),
+
+		Bind("config-only", &Config::addConfig, &AddConfig::headerOnly)
 	};
 
 	for (const auto& flag : flags)

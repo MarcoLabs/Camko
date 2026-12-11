@@ -1,5 +1,7 @@
 #include "AddOptions/AddClassOption.h"
+#include "AddOptions/AddHeaderOption.h"
 #include "AddOptions/AddSourceOption.h"
+#include "Utils/OptionsHelper.h"
 #include "CommandError.h"
 #include "Config.h"
 #include <filesystem>
@@ -8,9 +10,7 @@
 
 CommandError AddClassOption::Add(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
-	AddSourceOption addSourceOption{};
-	
-	CommandError result = addSourceOption.Add(config, projectRoot, optionPath, optionName);
+	CommandError result = utils::ResolveOption<AddHeaderOption, AddSourceOption>(config.addConfig.headerOnly, config, projectRoot, optionPath, optionName);
 	if (! result.valid)
 	{
 		return result;
@@ -24,7 +24,7 @@ CommandError AddClassOption::Add(const Config& config, const std::filesystem::pa
 	{
 		return CommandError{false, "Could not open the header file while updating it. Does the file exist?"};
 	}
-	
+
 	headerFile << std::format(R"(
 class {}
 {{

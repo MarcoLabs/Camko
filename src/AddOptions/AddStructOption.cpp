@@ -1,16 +1,16 @@
 #include "AddOptions/AddStructOption.h"
+#include "AddOptions/AddHeaderOption.h"
 #include "AddOptions/AddSourceOption.h"
 #include "CommandError.h"
 #include "Config.h"
+#include "Utils/OptionsHelper.h"
 #include <filesystem>
 #include <fstream>
 #include <string_view>
 
 CommandError AddStructOption::Add(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
-	AddSourceOption addSourceOption{};
-
-	CommandError result = addSourceOption.Add(config, projectRoot, optionPath, optionName);
+	CommandError result = utils::ResolveOption<AddHeaderOption, AddSourceOption>(config.addConfig.headerOnly, config, projectRoot, optionPath, optionName);
 	if (! result.valid)
 	{
 		return result;

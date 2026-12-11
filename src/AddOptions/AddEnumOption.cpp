@@ -3,15 +3,14 @@
 #include "AddOptions/AddSourceOption.h"
 #include "CommandError.h"
 #include "Config.h"
+#include "Utils/OptionsHelper.h"
 #include <filesystem>
 #include <fstream>
 #include <string_view>
 
 CommandError AddEnumOption::Add(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
-	AddHeaderOption addHeaderOption{};
-
-	CommandError result = addHeaderOption.Add(config, projectRoot, optionPath, optionName);
+	CommandError result = utils::ResolveOption<AddHeaderOption, AddSourceOption>(config.addConfig.headerOnly, config, projectRoot, optionPath, optionName);
 	if (! result.valid)
 	{
 		return result;
