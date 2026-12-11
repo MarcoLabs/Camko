@@ -3,6 +3,7 @@
 #include "AddOptions/AddEnumOption.h"
 #include "AddOptions/AddHeaderOption.h"
 #include "AddOptions/AddSourceOption.h"
+#include "AddOptions/AddStructOption.h"
 #include "CommandError.h"
 #include "Utils/General.h"
 #include <expected>
@@ -18,6 +19,7 @@ AddCommand::AddCommand()
 	this->m_addOptions.emplace("source", std::make_shared<AddSourceOption>());
 	this->m_addOptions.emplace("class",  std::make_shared<AddClassOption>());
 	this->m_addOptions.emplace("enum",   std::make_shared<AddEnumOption>());
+	this->m_addOptions.emplace("struct", std::make_shared<AddStructOption>());
 }
 
 CommandError AddCommand::Execute(const Config& config, const std::vector<std::string>& args, bool ranWithCustomFlags)
