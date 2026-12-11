@@ -1,14 +1,13 @@
 #include "AddCommand.h"
 #include "AddOptions/AddClassOption.h"
+#include "AddOptions/AddEnumOption.h"
 #include "AddOptions/AddHeaderOption.h"
 #include "AddOptions/AddSourceOption.h"
 #include "CommandError.h"
 #include "Utils/General.h"
-#include "marco/utils/FileUtils.h"
 #include <expected>
 #include <filesystem>
 #include <format>
-#include <fstream>
 #include <memory>
 #include <span>
 #include <string_view>
@@ -18,6 +17,7 @@ AddCommand::AddCommand()
 	this->m_addOptions.emplace("header", std::make_shared<AddHeaderOption>());
 	this->m_addOptions.emplace("source", std::make_shared<AddSourceOption>());
 	this->m_addOptions.emplace("class",  std::make_shared<AddClassOption>());
+	this->m_addOptions.emplace("enum",   std::make_shared<AddEnumOption>());
 }
 
 CommandError AddCommand::Execute(const Config& config, const std::vector<std::string>& args, bool ranWithCustomFlags)

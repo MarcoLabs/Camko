@@ -1,6 +1,10 @@
 #include "AddOptions/AddClassOption.h"
 #include "AddOptions/AddSourceOption.h"
+#include "CommandError.h"
+#include "Config.h"
+#include <filesystem>
 #include <fstream>
+#include <string_view>
 
 CommandError AddClassOption::Add(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
