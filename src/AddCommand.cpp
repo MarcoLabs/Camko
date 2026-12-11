@@ -1,6 +1,7 @@
 #include "AddCommand.h"
+#include "AddOptions/AddClassOption.h"
 #include "AddOptions/AddHeaderOption.h"
-#include "AddOptions/AddOption.h"
+#include "AddOptions/AddSourceOption.h"
 #include "CommandError.h"
 #include "Utils/General.h"
 #include "marco/utils/FileUtils.h"
@@ -9,14 +10,14 @@
 #include <format>
 #include <fstream>
 #include <memory>
-#include <new>
 #include <span>
 #include <string_view>
-#include <system_error>
 
 AddCommand::AddCommand()
 {
 	this->m_addOptions.emplace("header", std::make_shared<AddHeaderOption>());
+	this->m_addOptions.emplace("source", std::make_shared<AddSourceOption>());
+	this->m_addOptions.emplace("class",  std::make_shared<AddClassOption>());
 }
 
 CommandError AddCommand::Execute(const Config& config, const std::vector<std::string>& args, bool ranWithCustomFlags)

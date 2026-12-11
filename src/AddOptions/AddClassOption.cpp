@@ -1,0 +1,36 @@
+#include "AddOptions/AddClassOption.h"
+#include "AddOptions/AddSourceOption.h"
+#include <fstream>
+
+CommandError AddClassOption::Add(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
+{
+	AddSourceOption addSourceOption{};
+	
+	CommandError result = addSourceOption.Add(config, projectRoot, optionPath, optionName);
+	if (! result.valid)
+	{
+		return result;
+	}
+
+	std::string headerFilename = std::format("{}.h", optionName);
+	std::filesystem::path headerFilePath(projectRoot / config.buildConfig.headerDirectory / optionPath / headerFilename);
+
+	std::ofstream headerFile(headerFilePath, std::ofstream::app);
+	if (! headerFile.is_open())
+	{
+		return CommandError{false, "Could not open the header file while updating it. Does the file exist?"};
+	}
+	
+	headerFile << std::format(R"(
+class {}
+{{
+public:
+
+private:
+}};
+)", optionName);
+
+	headerFile.close();
+
+	return CommandError{true, "No errors occured"};
+}
