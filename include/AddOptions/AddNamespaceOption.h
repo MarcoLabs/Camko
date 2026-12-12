@@ -1,6 +1,10 @@
 #pragma once
 
 #include "AddOptions/AddOption.h"
+#include "CommandError.h"
+#include "Config.h"
+#include <filesystem>
+#include <string_view>
 
 class AddNamespaceOption : public AddOption
 {

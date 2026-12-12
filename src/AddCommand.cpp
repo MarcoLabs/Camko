@@ -70,7 +70,7 @@ CommandError AddCommand::AddOptionToProject(std::string_view option, const Confi
 {
 	UTILS_RETURN_ERROR_IF(this->m_addOptions.find(std::string(option)) == this->m_addOptions.end(), std::format("Unknown option: {}", option));
 
-	UTILS_EVALUATE_COMMAND_ERROR(this->m_addOptions.at(std::string(option))->Add(config, projectRoot, optionPath, optionName));
+	UTILS_EVALUATE_COMMAND_ERROR(this->m_addOptions.at(std::string(option))->AddWithConditions(config, projectRoot, optionPath, optionName));
 	
 	return CommandError::NoError;
 }

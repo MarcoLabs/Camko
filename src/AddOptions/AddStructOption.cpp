@@ -1,21 +1,13 @@
 #include "AddOptions/AddStructOption.h"
-#include "AddOptions/AddCodeUnitOption.h"
-#include "AddOptions/AddHeaderOption.h"
-#include "AddOptions/AddSourceOption.h"
 #include "CommandError.h"
 #include "Config.h"
 #include "Utils/Macros.h"
-#include "Utils/OptionsHelper.h"
 #include <filesystem>
 #include <fstream>
 #include <string_view>
 
 CommandError AddStructOption::Add(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
-	auto conditions = utils::ConstructHeaderAndSourceConditions(config.addConfig);
-	
-	UTILS_EVALUATE_COMMAND_ERROR((utils::ResolveOption<AddHeaderOption, AddSourceOption, AddCodeUnitOption>(conditions, config, projectRoot, optionPath, optionName)));
-
 	std::string headerFilename = std::format("{}.h", optionName);
 	std::filesystem::path headerFilePath(projectRoot / config.buildConfig.headerDirectory / optionPath / headerFilename);
 
