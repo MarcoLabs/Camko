@@ -3,12 +3,15 @@
 #include "Config.h"
 #include "Utils/General.h"
 #include "Utils/Macros.h"
+#include "Utils/OptionsHelper.h"
 #include "marco/utils/FileUtils.h"
 #include <filesystem>
 #include <string_view>
 
 CommandError AddSource::Add(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
+	UTILS_RETURN_ERROR_IF(! utils::HeaderFileExists(config, projectRoot, optionPath, optionName), "Could not create source file. The corresponding header file does not exist.");
+	
 	std::string sourceFilename = std::format("{}.cpp", optionName);
 	std::filesystem::path sourceFilePath(projectRoot / config.buildConfig.sourceDirectory / optionPath / sourceFilename);
 

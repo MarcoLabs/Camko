@@ -12,6 +12,7 @@
 namespace utils
 {
 	std::array<bool, 2> ConstructHeaderAndSourceConditions(const AddConfig& addConfig);
+	bool HeaderFileExists(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName);
 	
 	template<typename FirstOption, typename ...Rest>
 		requires std::derived_from<FirstOption, AddFile> && (std::derived_from<Rest, AddFile> && ...)
