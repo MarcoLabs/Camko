@@ -15,8 +15,6 @@
 
 AddCommand::AddCommand()
 {
-	this->m_addOptions.emplace("header", std::make_shared<AddHeaderOption>());
-	this->m_addOptions.emplace("source", std::make_shared<AddSourceOption>());
 	this->m_addOptions.emplace("class",  std::make_shared<AddClassOption>());
 	this->m_addOptions.emplace("enum",   std::make_shared<AddEnumOption>());
 	this->m_addOptions.emplace("struct", std::make_shared<AddStructOption>());

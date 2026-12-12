@@ -4,13 +4,16 @@
 #include "Utils/OptionsHelper.h"
 #include "CommandError.h"
 #include "Config.h"
+#include <array>
 #include <filesystem>
 #include <fstream>
 #include <string_view>
 
 CommandError AddClassOption::Add(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
-	CommandError result = utils::ResolveOption<AddHeaderOption, AddSourceOption>(config.addConfig.headerOnly, config, projectRoot, optionPath, optionName);
+	auto conditions = std::array{config.addConfig.headerOnly};
+	
+	CommandError result = utils::ResolveOption<AddHeaderOption, AddSourceOption>(conditions, config, projectRoot, optionPath, optionName);
 	if (! result.valid)
 	{
 		return result;
