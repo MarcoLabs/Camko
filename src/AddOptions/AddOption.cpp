@@ -14,12 +14,7 @@ CommandError AddOption::AppendHeaderFile(const Config& config, const std::filesy
 	std::ofstream headerFile(headerFilePath, std::ofstream::app);
 	UTILS_RETURN_ERROR_IF(! headerFile.is_open(), "Could not open the header file while updating it. Does the file exist?");
 
-	headerFile << std::format(R"(
-namespace {}
-{{
-
-}}
-)", optionName);
+	headerFile << content;
 
 	headerFile.close();
 
