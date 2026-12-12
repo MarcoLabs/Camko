@@ -26,7 +26,7 @@ CommandError AddCommand::Execute(const Config& config, const std::vector<std::st
 	UTILS_RETURN_ERROR_IF(args.size() < 2, "Not enough arguments");
 	
 	auto projectRoot = utils::GetCamkoProjectRootDirectory();
-	UTILS_EVALUATE_STD_UNEXPECTED(projectRoot);
+	UTILS_EVALUATE_STD_EXPECTED(projectRoot);
 
 	std::string_view option = args[0];
 
