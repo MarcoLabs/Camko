@@ -2,6 +2,7 @@
 #include "CommandError.h"
 #include "Config.h"
 #include "Utils/FlagUtils.h"
+#include "Utils/Macros.h"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -130,10 +131,7 @@ CommandError ConfigFlags::Apply(Config *config, const std::vector<std::string> &
 
 	for (const auto& flag : flags)
 	{
-		if (! Utils::HasFlagPrefix(flag))
-		{
-			return CommandError{false, std::format("Unexpected argument '{}', command flags must start with --", flag)};
-		}
+		UTILS_RETURN_ERROR_IF(! Utils::HasFlagPrefix(flag), std::format("Unexpected argument '{}', command flags must start with --", flag));
 
 		std::string_view body = std::string_view(flag).substr(2);
 		size_t equals = body.find('=');
@@ -142,16 +140,10 @@ CommandError ConfigFlags::Apply(Config *config, const std::vector<std::string> &
 		std::string_view value = equals == std::string_view::npos ? std::string_view("true") : StripQuotes(body.substr(equals + 1));
 
 		auto binding = std::ranges::find(bindings, name, &Binding::name);
-		if (binding == bindings.end())
-		{
-			return CommandError{false, std::format("Unknow flag '--{}'", name)};
-		}
+		UTILS_RETURN_ERROR_IF(binding == bindings.end(), std::format("Unknow flag '--{}'", name));
 
-		if (! binding->apply(config, value))
-		{
-			return CommandError{false, std::format("Invalid value '{}' for flag '--{}'", value, name)};
-		}
+		UTILS_RETURN_ERROR_IF(! binding->apply(config, value), std::format("Invalid value '{}' for flag '--{}'", value, name));
 	}
 
-	return CommandError{true, "No errors occured"};
+	return CommandError::NoError;
 }
