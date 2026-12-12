@@ -2,7 +2,7 @@
 #include "Artifacts.h"
 #include "CommandError.h"
 #include "CommandRegistry.h"
-#include "Utils/General.h"
+#include "Utils/Macros.h"
 #include <format>
 #include <iostream>
 #include <string>
@@ -10,44 +10,21 @@
 
 CommandError TestCommand::Execute(const Config& config, const std::vector<std::string>& args, bool ranWithCustomFlags)
 {
-	if (! config.testsConfig.enableTests)
-	{
-		return CommandError{false, "Tests are not enabled in the config file"};
-	}
+	UTILS_RETURN_ERROR_IF(! config.testsConfig.enableTests, "Tests are not enable in the config file");
 	
 	const auto& commands = CommandRegistry::Instance();
 
-	CommandError error = commands.Find("build")->Execute(config, args, ranWithCustomFlags);
-
-	if (!error.valid)
-	{
-		return error;
-	}
-
-	auto projectRoot = utils::GetCamkoProjectRootDirectory();
-	if (!projectRoot)
-	{
-		return projectRoot.error();
-	}
+	UTILS_EVALUATE_COMMAND_ERROR((commands.Find("build")->Execute(config, args, ranWithCustomFlags)));
 
 	auto artifacts = GetArtifactsByBuildType(config.buildConfig.type);
-	if (! artifacts)
-	{
-		return artifacts.error();
-	}
+	UTILS_EVALUATE_STD_EXPECTED(artifacts);
 
 	std::cout << "\n\n";
 
-	int errorCode = std::system(std::format("\"{}\"", artifacts->testsExecutable.string()).c_str());
+	std::string command = std::format("\"{}\"", artifacts->testsExecutable.string());
+	UTILS_RETURN_ERROR_IF(std::system(command.c_str()) != 0, "Errors occured");
 
-	if (errorCode == 0)
-	{
-		return CommandError{true, "No errors occured"};
-	}
-	else
-	{
-		return CommandError{false, "Errors occured"};
-	}
+	return CommandError::NoError;
 }
 
 std::string TestCommand::Name() const

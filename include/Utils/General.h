@@ -14,4 +14,6 @@ namespace utils
 
 	std::filesystem::path GetBuildFolderPath(const std::filesystem::path& projectRoot, const std::string& buildSystem);
 	std::error_code RemoveAllFoldersFrom(const std::filesystem::path& path, const std::string& except = "");
+
+	CommandError CreateDirectories(const std::filesystem::path& path);
 }

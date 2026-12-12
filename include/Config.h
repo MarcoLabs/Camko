@@ -71,6 +71,12 @@ struct ExtrasConfig
 	bool preserveCache = false;
 };
 
+struct AddConfig
+{
+	bool headerOnly = false;
+	bool source     = false;
+};
+
 using DependencyConfig = std::variant<SmallDependencyConfig, RegularDependencyConfig>;
 
 class Config
@@ -91,6 +97,7 @@ public:
 	ExamplesConfig                 examplesConfig;
 	std::vector<DependencyConfig>  dependenciesConfig;
 	ExtrasConfig                   extrasConfig;
+	AddConfig                      addConfig;
 
 	CommandError Parse(const std::filesystem::path& configFilepath);
 	CommandError Parse(std::string_view tomlString);

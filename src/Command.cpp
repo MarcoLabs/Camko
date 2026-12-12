@@ -5,25 +5,17 @@
 
 CommandError Command::Run(const Config& config, const std::vector<std::string>& args, bool ranWithCustomFlags)
 {
-	CommandError error{};
-	
 	if (args.size() >= 1 && (args[0] == "--help" || args[0] == "-h"))
 	{
-		error = this->PrintHelp(config);
-
-		return error;
+		return this->PrintHelp(config);
 	}
 
-	error = this->Execute(config, args, ranWithCustomFlags);
-	
-	return error;
+	return this->Execute(config, args, ranWithCustomFlags);
 }
 
 CommandError Command::PrintHelp(const Config& config)
 {
 	const auto& commands = CommandRegistry::Instance();
 
-	CommandError error = commands.Find("help")->Execute(config, { this->Name() }, false);
-
-	return error;
+	return commands.Find("help")->Execute(config, { this->Name() }, false);
 }

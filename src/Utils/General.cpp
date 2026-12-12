@@ -1,6 +1,7 @@
 #include "Utils/General.h"
 #include "CommandError.h"
 #include "Defaults.h"
+#include "Utils/Macros.h"
 #include "marco/utils/FileUtils.h"
 #include <expected>
 #include <filesystem>
@@ -10,21 +11,18 @@ std::expected<std::filesystem::path, CommandError> utils::GetCamkoProjectRootDir
 {
 	std::filesystem::path currentPath = std::filesystem::current_path();
 
-	std::error_code error{};
+	std::error_code ec{};
 
 	while (! currentPath.empty())
 	{
 		std::filesystem::path camkoDirPath = currentPath / ".camko";
 
-		if (std::filesystem::is_directory(camkoDirPath, error))
+		if (std::filesystem::is_directory(camkoDirPath, ec))
 		{
 			return currentPath;
 		}
 
-		if (error && error != std::errc::no_such_file_or_directory)
-		{
-			return std::unexpected(CommandError{false, "OS error accessing path '" + currentPath.string() + "': " + error.message()});
-		}
+		UTILS_RETURN_UNEXPECTED_ERROR_IF(ec && ec != std::errc::no_such_file_or_directory, std::format("OS error accessing path '{}': {}", currentPath.string(), ec.message()));
 
 		std::filesystem::path parent = currentPath.parent_path();
 		if (parent == currentPath)
@@ -41,14 +39,11 @@ std::expected<std::filesystem::path, CommandError> utils::GetCamkoProjectRootDir
 CommandError utils::FillConfigFile(const std::string_view& content)
 {
 	auto projectRoot = GetCamkoProjectRootDirectory();
-	if (! projectRoot)
-	{
-		return projectRoot.error();
-	}
+	UTILS_EVALUATE_STD_EXPECTED(projectRoot);
 
 	Marco::WriteFile(*projectRoot / defaults::kConfigFileName, content.data());
 
-	return CommandError{true, "No errors occured"};
+	return CommandError::NoError;
 }
 
 std::filesystem::path utils::GetBuildFolderPath(const std::filesystem::path& projectRoot, const std::string& buildSystem)
@@ -70,4 +65,24 @@ std::error_code utils::RemoveAllFoldersFrom(const std::filesystem::path& path, c
 	}
 
 	return ec;
+}
+
+CommandError utils::CreateDirectories(const std::filesystem::path& path)
+{
+	try
+	{
+		std::error_code ec{};
+
+		std::filesystem::create_directories(path, ec);
+		if (ec)
+		{
+			return CommandError{false, std::format("Error while creating path to option. Error: {}", ec.message())};
+		}
+	}
+	catch (const std::bad_alloc& e)
+	{
+		return CommandError{false, "std::bad_alloc thrown. Not enough memory in system"};
+	}
+
+	return CommandError::NoError;
 }

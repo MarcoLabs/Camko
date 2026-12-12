@@ -1,12 +1,13 @@
 #include "HelpCommand.h"
 #include "CommandError.h"
 #include "Defaults.h"
+#include "Utils/Macros.h"
 #include <iostream>
 #include <string>
 #include <vector>
 
 const std::unordered_map<std::string, std::string_view> HelpCommand::helpMessages = {
-	{"init", 
+	{"init",
 R"(
 Scaffold a new camko project
 
@@ -36,7 +37,7 @@ Regenerates .camko/CMakeLists.txt from camko config and invokes CMake to
 compile the project. No flags are currently supported — build behavior
 is controlled entirely through camko config.
 )"},
-	{"run", 
+	{"run",
 R"(
 Build the project, then run the resulting executable
 
@@ -53,7 +54,7 @@ Builds the project first (equivalent to `camko build`), then runs the
 resulting executable. Whether anything needs recompiling is left up to
 CMake's own incremental build logic.
 )"},
-	{"test", 
+	{"test",
 R"(
 Build the project, then run the test suite
 
@@ -91,7 +92,7 @@ Before each example runs, camko prints its name so output from
 different examples doesn't blur together. Examples run one at a time,
 in sequence.
 )"},
-	{"help", 
+	{"help",
 R"(
 Print this message or the help of the given subcommand
 
@@ -132,28 +133,21 @@ Examples:
 
 CommandError HelpCommand::Execute(const Config& config, const std::vector<std::string>& args, bool ranWithCustomFlags)
 {
-	if (args.size() > 1)
-	{
-		return CommandError{false, "Too many arguments"};
-	}
-	
+	UTILS_RETURN_ERROR_IF(args.size() > 1, "Too many arguments");
+
 	if (args.empty())
 	{
 		std::cout << defaults::kDefaultHelpMessage << std::endl;
 
-		return CommandError{true, "No errors occured"};
+		return CommandError::NoError;
 	}
 
 	std::string command = args[0];
-
-	if (helpMessages.find(command) == helpMessages.end())
-	{
-		return CommandError{false, "Unknown argument. Try camko help [COMMAND] for more information"};
-	}
+	UTILS_RETURN_ERROR_IF(helpMessages.find(command) == helpMessages.end(), "Unknown argument. Try camko help [COMMAND] for more information");
 
 	std::cout << helpMessages.at(command) << std::endl;
 
-	return CommandError{true, "No errors occured"};
+	return CommandError::NoError;
 }
 
 std::string HelpCommand::Name() const

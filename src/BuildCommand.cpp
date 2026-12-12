@@ -3,6 +3,7 @@
 #include "Config.h"
 #include "Utils/Clangd.h"
 #include "Utils/General.h"
+#include "Utils/Macros.h"
 #include <expected>
 #include <filesystem>
 #include <format>
@@ -15,22 +16,15 @@
 CommandError BuildCommand::Execute(const Config& config, const std::vector<std::string>& args, bool ranWithCustomFlags)
 {
 	auto result = utils::GetCamkoProjectRootDirectory();
-	if (! result.has_value())
-	{
-		return result.error();
-	}
+	UTILS_EVALUATE_STD_EXPECTED(result);
 
 	std::filesystem::path projectRoot = result.value();
 
 	ConstructCMakeLists(projectRoot, config);
 
-	CommandError buildResult = BuildProject(config, projectRoot, ranWithCustomFlags);
-	if (! buildResult.valid)
-	{
-		return buildResult;
-	}
+	UTILS_EVALUATE_COMMAND_ERROR((BuildProject(config, projectRoot, ranWithCustomFlags)));
 
-	return CommandError{true, "No errors occurred"};
+	return CommandError::NoError;
 }
 
 std::string BuildCommand::Name() const
@@ -45,15 +39,11 @@ CommandError BuildCommand::BuildProject(const Config& config, const std::filesys
 	const auto camkoDir = projectRoot / ".camko";
 	const auto buildDir = utils::GetBuildFolderPath(projectRoot, config.buildConfig.buildSystem);
 
-	CommandError result = ConfigureProject(config, camkoDir, buildDir, ranWithCustomFlags);
-	if (! result.valid)
-	{
-		return result;
-	}
+	UTILS_EVALUATE_COMMAND_ERROR((ConfigureProject(config, camkoDir, buildDir, ranWithCustomFlags)));
 
 	BuildCmakeProject(buildDir);
 
-	return CommandError{true, "No errors occured"};
+	return CommandError::NoError;
 }
 
 CommandError BuildCommand::ConfigureProject(const Config& config, const std::filesystem::path& camkoDir, const std::filesystem::path& buildDir, bool ranWithCustomFlags)
@@ -61,15 +51,9 @@ CommandError BuildCommand::ConfigureProject(const Config& config, const std::fil
 	if (! config.extrasConfig.preserveCache)
 	{
 		std::error_code ec = utils::RemoveAllFoldersFrom(buildDir.parent_path(), ranWithCustomFlags ? "" : config.buildConfig.buildSystem); // buildDir.parent_path() returns the .camko/build folder. If ran with custom flags then rebuild the entire project since a dynamic config was used.
-		if (ec)
-		{
-			return CommandError{false, std::format("Error while trying to delete old build caches. Error message: {}", ec.message())};
-		}
+		UTILS_RETURN_ERROR_IF(ec, std::format("Error while trying to delete old build caches. Error message: {}", ec.message()));
 
-		if (! std::filesystem::create_directories(buildDir, ec) && ec)
-		{
-			return CommandError{false, std::format("Could not create a subfolder at: {}\nError message: {}", std::filesystem::absolute(buildDir).string(), ec.message())};
-		}
+		UTILS_RETURN_ERROR_IF(! std::filesystem::create_directories(buildDir, ec) && ec, std::format("Could not create a subfolder at: {}\nError message: {}", std::filesystem::absolute(buildDir).string(), ec.message()));
 	}
 
 	std::string configureCmd = std::format(
@@ -102,7 +86,7 @@ CommandError BuildCommand::ConfigureProject(const Config& config, const std::fil
 
 	std::system(configureCmd.c_str());
 
-	return CommandError{true, "No errors occured"};
+	return CommandError::NoError;
 }
 
 void BuildCommand::BuildCmakeProject(const std::filesystem::path& buildDir)

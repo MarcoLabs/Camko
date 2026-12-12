@@ -3,33 +3,28 @@
 #include "CommandError.h"
 #include "Defaults.h"
 #include "Utils/Clangd.h"
+#include "Utils/General.h"
+#include "Utils/Macros.h"
 #include "Utils/OutputSupress.h"
 #include <filesystem>
 #include <format>
 #include <fstream>
 #include <iostream>
 #include <optional>
-#include <system_error>
 
 static std::optional<std::ofstream> CreateFile(const std::filesystem::path& filePath);
 
 CommandError InitCommand::Execute(const Config& config, const std::vector<std::string>& args, bool ranWithCustomFlags)
 {
-	std::string projectRootDir{};
+	UTILS_RETURN_ERROR_IF(args.size() > 1, "Too many arguments");
 
-	if (args.size() > 1)
-	{
-		return CommandError{false, "Too many arguments"};
-	}
+	std::string projectRootDir{};
 
 	if (! args.empty())
 	{
 		projectRootDir += args[0];
 
-		if (std::filesystem::exists(projectRootDir))
-		{
-			return CommandError{false, std::format("Folder {} already exists", projectRootDir)};
-		}
+		UTILS_RETURN_ERROR_IF(std::filesystem::exists(projectRootDir), std::format("Folder {} already exists", projectRootDir));
 	}
 	else
 	{
@@ -40,31 +35,16 @@ CommandError InitCommand::Execute(const Config& config, const std::vector<std::s
 
 	projectPath /= projectRootDir;
 
-	CommandError result = InitializeEmptyProject(projectPath);
-	if (! result.valid)
-	{
-		return result;
-	}
+	UTILS_EVALUATE_COMMAND_ERROR(InitializeEmptyProject(projectPath));
 
-	result = FillConfigAndMainFile(projectPath);
-	if (! result.valid)
-	{
-		return result;
-	}
+	UTILS_EVALUATE_COMMAND_ERROR(FillConfigAndMainFile(projectPath));
 
-	result = AddGitIgnoreFile(projectPath);
-	if (! result.valid)
-	{
-		return result;
-	}
+	UTILS_EVALUATE_COMMAND_ERROR(AddGitIgnoreFile(projectPath));
 
-	result = utils::CreateClangdFile(projectPath, config.buildConfig.buildSystem);
-	if (! result.valid)
-	{
-		return result;
-	}
+	UTILS_EVALUATE_COMMAND_ERROR(utils::CreateClangdFile(projectPath, config.buildConfig.buildSystem));
 
-
+	CommandError result{};
+	
 	utils::SuppressOutput([&]
 	{
 		const auto camkoDir = projectPath / ".camko";
@@ -75,15 +55,11 @@ CommandError InitCommand::Execute(const Config& config, const std::vector<std::s
 		result = BuildCommand::ConfigureProject(config, camkoDir, buildDir, ranWithCustomFlags);
 	});
 
-	if (! result.valid)
-	{
-		return result;
-	}
+	UTILS_EVALUATE_COMMAND_ERROR(result);
 
-	std::cout << "Successfully initialized new project under "
-			  << std::filesystem::canonical(projectPath).string() << std::endl;
+	std::cout << "Successfully initialized new project under " << std::filesystem::canonical(projectPath).string() << std::endl;
 
-	return CommandError{true, "No errors occurred"};
+	return CommandError::NoError;
 }
 
 std::string InitCommand::Name() const
@@ -93,37 +69,15 @@ std::string InitCommand::Name() const
 
 CommandError InitCommand::InitializeEmptyProject(const std::filesystem::path& projectPath)
 {
-	std::error_code ec{};
+	UTILS_EVALUATE_COMMAND_ERROR(utils::CreateDirectories(projectPath / ".camko"));
 
-	bool result = std::filesystem::create_directories(projectPath / ".camko", ec);
+	UTILS_EVALUATE_COMMAND_ERROR(utils::CreateDirectories(projectPath / ".camko" / "build"));
 
-	if (! result && ec.value() != 0)
-	{
-		return CommandError{false, std::format("Could not initialize new project. Error: {}", ec.message())};
-	}
+	UTILS_EVALUATE_COMMAND_ERROR(utils::CreateDirectories(projectPath / "include"));
 
-	result = std::filesystem::create_directory(projectPath / ".camko" / "build", ec);
+	UTILS_EVALUATE_COMMAND_ERROR(utils::CreateDirectories(projectPath / "src"));
 
-	if (! result && ec.value() != 0)
-	{
-		return CommandError{false, std::format("Could not initialize new project. Error: {}", ec.message())};
-	}
-
-	result = std::filesystem::create_directories(projectPath / "include", ec);
-
-	if (! result && ec.value() != 0)
-	{
-		return CommandError{false, std::format("Could not initialize new project. Error: {}", ec.message())};
-	}
-
-	result = std::filesystem::create_directories(projectPath / "src", ec);
-
-	if (! result && ec.value() != 0)
-	{
-		return CommandError{false, std::format("Could not initialize new project. Error: {}", ec.message())};
-	}
-
-	return CommandError{true, "No errors occurred"};
+	return CommandError::NoError;
 }
 
 CommandError InitCommand::FillConfigAndMainFile(const std::filesystem::path& projectPath)
@@ -131,10 +85,7 @@ CommandError InitCommand::FillConfigAndMainFile(const std::filesystem::path& pro
 	auto configTomlFile = CreateFile(projectPath / defaults::kConfigFileName);
 	if (configTomlFile)
 	{
-		if (! configTomlFile.value().is_open())
-		{
-			return CommandError{false, "Could not create the camko config file"};
-		}
+		UTILS_RETURN_ERROR_IF(! configTomlFile->is_open(), "Could not create the camko config file");
 
 		*configTomlFile << defaults::kDefaultConfigToml;
 		(*configTomlFile).close();
@@ -143,30 +94,24 @@ CommandError InitCommand::FillConfigAndMainFile(const std::filesystem::path& pro
 	auto mainFile = CreateFile(projectPath / "src/main.cpp");
 	if (mainFile)
 	{
-		if (! mainFile.value().is_open())
-		{
-			return CommandError{false, "Could not create src/main.cpp file"};
-		}
+		UTILS_RETURN_ERROR_IF(! mainFile->is_open(), "Could not create /src/main.cpp file");
 
 		*mainFile << defaults::kDefaultMainCpp;
 		(*mainFile).close();
 	}
 
-	return CommandError{true, "No errors occurred"};
+	return CommandError::NoError;
 }
 
 CommandError InitCommand::AddGitIgnoreFile(const std::filesystem::path& projectPath)
 {
 	std::ofstream gitIgnoreFile(projectPath / ".gitignore");
-	if (! gitIgnoreFile)
-	{
-		return CommandError{false, "Could not create .gitignore file"};
-	}
+	UTILS_RETURN_ERROR_IF(! gitIgnoreFile, "Could not create .gitignore file");
 
 	gitIgnoreFile << defaults::kDefaultGitIgnore;
 	gitIgnoreFile.close();
 
-	return CommandError{true, "No errors occured"};
+	return CommandError::NoError;
 }
 
 std::optional<std::ofstream> CreateFile(const std::filesystem::path& filePath)

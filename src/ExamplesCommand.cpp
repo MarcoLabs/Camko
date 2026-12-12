@@ -2,6 +2,7 @@
 #include "Artifacts.h"
 #include "CommandRegistry.h"
 #include "Utils/General.h"
+#include "Utils/Macros.h"
 #include <filesystem>
 #include <iostream>
 
@@ -9,35 +10,19 @@ static bool IsExecutable(const std::filesystem::perms& permissions);
 
 CommandError ExamplesCommand::Execute(const Config& config, const std::vector<std::string>& args, bool ranWithCustomFlags)
 {
-	if (! config.examplesConfig.enableExamples)
-	{
-		return CommandError{false, "Examples are not enabled in the config file"};
-	}
+	UTILS_RETURN_ERROR_IF(! config.examplesConfig.enableExamples, "Examples are not enabled in the config file");
 	
 	const auto& commands = CommandRegistry::Instance();
 
-	CommandError error = commands.Find("build")->Execute(config, args, ranWithCustomFlags);
-
-	if (! error.valid)
-	{
-		return error;
-	}
+	UTILS_EVALUATE_COMMAND_ERROR(commands.Find("build")->Execute(config, args, ranWithCustomFlags));
 
 	auto projectRoot = utils::GetCamkoProjectRootDirectory();
-	if (! projectRoot)
-	{
-		return projectRoot.error();
-	}
+	UTILS_EVALUATE_STD_EXPECTED(projectRoot);
 
 	auto artifacts = GetArtifactsByBuildType(config.buildConfig.type);
-	if (! artifacts)
-	{
-		return artifacts.error();
-	}
+	UTILS_EVALUATE_STD_EXPECTED(artifacts);
 
-	error = RunAllExecutables(artifacts->examplesExecutables);
-
-	return error;
+	return RunAllExecutables(artifacts->examplesExecutables);
 }
 
 std::string ExamplesCommand::Name() const
@@ -70,13 +55,10 @@ CommandError ExamplesCommand::RunAllExecutables(const std::vector<std::filesyste
 
 		int errorCode = std::system(command.c_str());
 
-		if (errorCode != 0)
-		{
-			return CommandError{false, "Errors occured"};
-		}
+		UTILS_RETURN_ERROR_IF(errorCode != 0, "Errors occured");
 	}
 
-	return CommandError{true, "No Errors occured"};
+	return CommandError::NoError;
 }
 
 bool IsExecutable(const std::filesystem::perms& permissions)
