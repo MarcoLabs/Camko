@@ -1,4 +1,4 @@
-#include "AddOptions/AddSourceOption.h"
+#include "AddFile/AddSource.h"
 #include "CommandError.h"
 #include "Config.h"
 #include "Utils/General.h"
@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <string_view>
 
-CommandError AddSourceOption::Add(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
+CommandError AddSource::Add(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
 	std::string sourceFilename = std::format("{}.cpp", optionName);
 	std::filesystem::path sourceFilePath(projectRoot / config.buildConfig.sourceDirectory / optionPath / sourceFilename);

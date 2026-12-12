@@ -1,9 +1,9 @@
-#include "AddOptions/AddHeaderOption.h"
+#include "AddFile/AddHeader.h"
 #include "Utils/General.h"
 #include "Utils/Macros.h"
 #include "marco/utils/FileUtils.h"
 
-CommandError AddHeaderOption::Add(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
+CommandError AddHeader::Add(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
 	std::string filename = std::format("{}.h", optionName);
 

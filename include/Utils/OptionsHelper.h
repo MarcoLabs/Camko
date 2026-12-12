@@ -1,12 +1,11 @@
 #pragma once
 
-#include "AddOptions/AddOption.h"
+#include "AddFile/AddFile.h"
 #include "CommandError.h"
 #include "Config.h"
 #include <array>
 #include <cassert>
 #include <concepts>
-#include <cstddef>
 #include <filesystem>
 #include <string_view>
 
@@ -15,7 +14,7 @@ namespace utils
 	std::array<bool, 2> ConstructHeaderAndSourceConditions(const AddConfig& addConfig);
 	
 	template<typename FirstOption, typename ...Rest>
-		requires std::derived_from<FirstOption, AddOption> && (std::derived_from<Rest, AddOption> && ...)
+		requires std::derived_from<FirstOption, AddFile> && (std::derived_from<Rest, AddFile> && ...)
 	CommandError ResolveOption(std::span<const bool> conditions, const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 	{
 		assert(sizeof...(Rest) == conditions.size());
@@ -32,7 +31,7 @@ namespace utils
 				FirstOption option{};
 				return option.Add(config, projectRoot, optionPath, optionName);
 			}
-	
+
 			return ResolveOption<Rest...>(conditions.subspan(1), config, projectRoot, optionPath, optionName);
 		}
 	}

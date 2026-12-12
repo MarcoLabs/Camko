@@ -4,7 +4,7 @@
 #include <filesystem>
 #include <string_view>
 
-CommandError AddStructOption::Add(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
+CommandError AddStructOption::GenerateHeader(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
 	return AddOption::AppendHeaderFile(config, projectRoot, optionPath, optionName, std::format(R"(
 struct {}
@@ -12,4 +12,9 @@ struct {}
 
 }};
 )", optionName));
+}
+
+CommandError AddStructOption::GenerateSource(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
+{
+	return CommandError::NoError; // for future updates
 }
