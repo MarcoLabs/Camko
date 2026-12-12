@@ -4,6 +4,7 @@
 #include "AddOptions/AddSourceOption.h"
 #include "CommandError.h"
 #include "Config.h"
+#include "Utils/Macros.h"
 #include "Utils/OptionsHelper.h"
 #include <filesystem>
 #include <fstream>
@@ -14,10 +15,7 @@ CommandError AddStructOption::Add(const Config& config, const std::filesystem::p
 	auto conditions = utils::ConstructHeaderAndSourceConditions(config.addConfig);
 	
 	CommandError result = utils::ResolveOption<AddHeaderOption, AddSourceOption, AddCodeUnitOption>(conditions, config, projectRoot, optionPath, optionName);
-	if (! result.valid)
-	{
-		return result;
-	}
+	UTILS_EVALUATE_COMMAND_ERROR(result);
 
 	std::string headerFilename = std::format("{}.h", optionName);
 	std::filesystem::path headerFilePath(projectRoot / config.buildConfig.headerDirectory / optionPath / headerFilename);

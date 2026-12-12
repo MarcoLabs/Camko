@@ -2,6 +2,7 @@
 #include "CommandError.h"
 #include "Config.h"
 #include "Utils/General.h"
+#include "Utils/Macros.h"
 #include "marco/utils/FileUtils.h"
 #include <filesystem>
 #include <string_view>
@@ -14,10 +15,7 @@ CommandError AddSourceOption::Add(const Config& config, const std::filesystem::p
 	if (! std::filesystem::exists(sourceFilePath))
 	{
 		CommandError result = utils::CreateDirectories(sourceFilePath.parent_path());
-		if (! result.valid)
-		{
-			return result;
-		}
+		UTILS_EVALUATE_COMMAND_ERROR(result);
 	}
 	else
 	{

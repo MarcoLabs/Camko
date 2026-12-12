@@ -3,9 +3,9 @@
 #include "AddOptions/AddHeaderOption.h"
 #include "AddOptions/AddSourceOption.h"
 #include "Utils/OptionsHelper.h"
+#include "Utils/Macros.h"
 #include "CommandError.h"
 #include "Config.h"
-#include <array>
 #include <filesystem>
 #include <fstream>
 #include <string_view>
@@ -15,10 +15,7 @@ CommandError AddClassOption::Add(const Config& config, const std::filesystem::pa
 	auto conditions = utils::ConstructHeaderAndSourceConditions(config.addConfig);
 	
 	CommandError result = utils::ResolveOption<AddHeaderOption, AddSourceOption, AddCodeUnitOption>(conditions, config, projectRoot, optionPath, optionName);
-	if (! result.valid)
-	{
-		return result;
-	}
+	UTILS_EVALUATE_COMMAND_ERROR(result);
 
 	std::string headerFilename = std::format("{}.h", optionName);
 	std::filesystem::path headerFilePath(projectRoot / config.buildConfig.headerDirectory / optionPath / headerFilename);

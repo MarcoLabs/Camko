@@ -6,6 +6,7 @@
 #include "AddOptions/AddStructOption.h"
 #include "CommandError.h"
 #include "Utils/General.h"
+#include "Utils/Macros.h"
 #include <expected>
 #include <filesystem>
 #include <format>
@@ -28,20 +29,14 @@ CommandError AddCommand::Execute(const Config& config, const std::vector<std::st
 	}
 	
 	auto projectRoot = utils::GetCamkoProjectRootDirectory();
-	if (! projectRoot.has_value())
-	{
-		return projectRoot.error();
-	}
+	UTILS_EVALUATE_STD_UNEXPECTED(projectRoot);
 
 	std::string_view option = args[0];
 
 	std::span<const std::string> paths = std::span<const std::string>(args).subspan(1);
 	
 	CommandError result = ValidatePaths(paths);
-	if (! result.valid)
-	{
-		return result;
-	}
+	UTILS_EVALUATE_COMMAND_ERROR(result);
 	
 	for (const auto& path : paths)
 	{
@@ -55,10 +50,7 @@ CommandError AddCommand::Execute(const Config& config, const std::vector<std::st
 		}
 
 		CommandError result = AddOptionToProject(option, config, *projectRoot, directory, targetOptionName);
-		if (! result.valid)
-		{
-			return result;
-		}
+		UTILS_EVALUATE_COMMAND_ERROR(result);
 	}
 	
 	return CommandError{true, "No errors occured"};
@@ -90,10 +82,7 @@ CommandError AddCommand::AddOptionToProject(std::string_view option, const Confi
 	}
 
 	CommandError result = this->m_addOptions.at(std::string(option))->Add(config, projectRoot, optionPath, optionName);
-	if (! result.valid)
-	{
-		return result;
-	}
+	UTILS_EVALUATE_COMMAND_ERROR(result);
 	
 	return CommandError{true, "No errors occured"};
 }
