@@ -1,5 +1,4 @@
 #include "AddOptions/AddSourceOption.h"
-#include "AddOptions/AddHeaderOption.h"
 #include "CommandError.h"
 #include "Config.h"
 #include "Utils/General.h"
@@ -9,14 +8,6 @@
 
 CommandError AddSourceOption::Add(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
-	AddHeaderOption addHeaderOption{};
-	
-	CommandError result = addHeaderOption.Add(config, projectRoot, optionPath, optionName);
-	if (! result.valid)
-	{
-		return result;
-	}
-
 	std::string sourceFilename = std::format("{}.cpp", optionName);
 	std::filesystem::path sourceFilePath(projectRoot / config.buildConfig.sourceDirectory / optionPath / sourceFilename);
 
