@@ -46,7 +46,7 @@ CommandError AddCommand::Execute(const Config& config, const std::vector<std::st
 		UTILS_EVALUATE_COMMAND_ERROR(AddOptionToProject(option, config, *projectRoot, directory, targetOptionName));
 	}
 	
-	return CommandError{true, "No errors occured"};
+	return CommandError::NoError;
 }
 
 std::string AddCommand::Name() const
@@ -61,7 +61,7 @@ CommandError AddCommand::ValidatePaths(const std::span<const std::string>& paths
 		UTILS_RETURN_ERROR_IF(path.find("..") != std::string::npos || path[0] == '/', std::format("Path {} must not include any instance of \"..\" nor a / at the beginning", path));
 	}
 
-	return CommandError{true, "No errors occured"};
+	return CommandError::NoError;
 }
 
 CommandError AddCommand::AddOptionToProject(std::string_view option, const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
@@ -70,5 +70,5 @@ CommandError AddCommand::AddOptionToProject(std::string_view option, const Confi
 
 	UTILS_EVALUATE_COMMAND_ERROR(this->m_addOptions.at(std::string(option))->Add(config, projectRoot, optionPath, optionName));
 	
-	return CommandError{true, "No errors occured"};
+	return CommandError::NoError;
 }

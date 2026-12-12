@@ -31,5 +31,5 @@ struct {}
 
 	headerFile.close();
 
-	return CommandError{true, "No errours occured"};
+	return CommandError::NoError;
 }

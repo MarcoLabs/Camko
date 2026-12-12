@@ -21,5 +21,5 @@ CommandError AddSourceOption::Add(const Config& config, const std::filesystem::p
 	Marco::WriteFile(sourceFilePath, std::format(R"(#include "{}"
 )", headerFilePath.string()));
 	
-	return CommandError{true, "No errors occured"};
+	return CommandError::NoError;
 }

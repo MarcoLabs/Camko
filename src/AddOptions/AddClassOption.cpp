@@ -33,5 +33,5 @@ private:
 
 	headerFile.close();
 
-	return CommandError{true, "No errors occured"};
+	return CommandError::NoError;
 }

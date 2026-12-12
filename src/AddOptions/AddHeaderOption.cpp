@@ -16,5 +16,5 @@ CommandError AddHeaderOption::Add(const Config& config, const std::filesystem::p
 	Marco::WriteFile(headerFilePath, R"(#pragma once
 )");
 
-	return CommandError{true, "No errors occured"};
+	return CommandError::NoError;
 }

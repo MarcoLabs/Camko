@@ -15,5 +15,5 @@ CommandError AddCodeUnitOption::Add(const Config& config, const std::filesystem:
 	AddSourceOption addSourceOption{};
 	UTILS_EVALUATE_COMMAND_ERROR(addSourceOption.Add(config, projectRoot, optionPath, optionName));
 
-	return CommandError{true, "No errors occured"};
+	return CommandError::NoError;
 }
