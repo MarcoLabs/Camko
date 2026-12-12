@@ -15,3 +15,11 @@ do { \
 		return expected.error(); \
 	} \
 } while (false)
+
+#define UTILS_RETURN_ERROR_IF(condition, message) \
+do { \
+	if (condition) \
+	{ \
+		return CommandError{false, message}; \
+	} \
+} while (false)
