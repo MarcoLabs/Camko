@@ -229,48 +229,62 @@ Running udp_example
 ### `camko add`
 
 ```
-camko add <option> <path>...
+camko add <option> [flags] <path>...
 ```
 
-Creates new header files, source files or classes inside an existing camko project, so you don't have to create the files and directories by hand.
+Creates new classes, structs, enums or namespaces inside an existing camko project, so you don't have to create the files and directories by hand.
 
-- `option` - what to create: `header`, `source` or `class`. Any other value is an error.
+- `option` - what to create: `class`, `struct`, `enum` or `namespace`. Any other value is an error.
 - `path` - one or more paths for the new files, relative to the project's header or source directory. The last part of the path is the name of the new file (without an extension) and every directory before it is created if it doesn't exist yet. Multiple paths can be given in one command.
 
-| Option   | Creates | Contents |
-|----------|---------|----------|
-| `header` | `<header-directory>/<path>.h` | `#pragma once` |
-| `source` | The header above, plus `<source-directory>/<path>.cpp` | The header with `#pragma once`, and a source file that includes it |
-| `class`  | The header and source above | Same as `source`, with an empty class named after the file added to the header |
+By default, `camko add` creates both a header and a source file. The `--header-only` and `--source` flags change this:
+
+| Flags           | Creates | Contents |
+|-----------------|---------|----------|
+| *(none)*        | `<header-directory>/<path>.h` and `<source-directory>/<path>.cpp` | The header with `#pragma once` and the declaration, and a source file that includes it |
+| `--header-only` | `<header-directory>/<path>.h` | The header with `#pragma once` and the declaration |
+| `--source`      | `<source-directory>/<path>.cpp` | A source file that includes the existing header |
+
+What the declaration in the header looks like depends on the option:
+
+| Option      | Declaration added to the header |
+|-------------|---------------------------------|
+| `class`     | An empty class named after the file |
+| `struct`    | An empty struct named after the file |
+| `enum`      | An empty enum named after the file |
+| `namespace` | An empty namespace named after the file |
 
 The header and source directories are the ones set by `header-directory` and `source-directory` in [`[build]`](#build), so `camko add` follows your configuration rather than assuming `include/` and `src/`.
 
 ```bash
-# include/utils.h
-camko add header utils
-
-# include/networking/client.h and src/networking/client.cpp
-camko add source networking/client
-
-# include/shapes/circle.h and src/shapes/circle.cpp, with a Circle class in the header
+# include/shapes/Circle.h and src/shapes/Circle.cpp, with a Circle class in the header
 camko add class shapes/Circle
+
+# include/shapes/Point.h only, with a Point struct
+camko add struct --header-only shapes/Point
+
+# include/utils.h only, with a utils namespace
+camko add namespace --header-only utils
+
+# src/shapes/Circle.cpp only (include/shapes/Circle.h must already exist)
+camko add class --source shapes/Circle
 
 # Add several at once
 camko add class shapes/Circle shapes/Square
 ```
 
-The source file includes its header by the path relative to the header directory, so `camko add source networking/client` produces a `src/networking/client.cpp` containing:
+The source file includes its header by the path relative to the header directory, so `camko add class networking/Client` produces a `src/networking/Client.cpp` containing:
 
 ```cpp
-#include "networking/client.h"
+#include "networking/Client.h"
 ```
 
-And `camko add class shapes/Circle` produces an `include/shapes/Circle.h` containing:
+And it produces an `include/networking/Client.h` containing:
 
 ```cpp
 #pragma once
 
-class Circle
+class Client
 {
 public:
 
@@ -278,11 +292,16 @@ private:
 };
 ```
 
+#### Notes
+
 - Must be run from inside a camko project.
 - Paths must be relative. A path may not start with `/` or contain `..`.
-- camko never overwrites anything. If a file it would create already exists, the command fails with an error. Since `source` and `class` also create the header, they fail if the header already exists, even when the `.cpp` file doesn't.
+- `--header-only` and `--source` cannot be used together.
+- **`--source` requires an existing header.** If the corresponding header file does not exist, the command fails with an error saying that a corresponding header file must exist. Create it first, for example with `camko add <option> --header-only <path>`.
+- camko never overwrites anything. If a file it would create already exists, the command fails with an error. Without flags, the command fails if the header already exists, even when the `.cpp` file doesn't.
 - When several paths are given, they are processed in order and the command stops at the first error. Files created before the error are kept.
-- The class name is taken from the file name exactly as written - camko does not change its case. `camko add class shapes/Circle` creates `class Circle`, while `camko add class shapes/circle` creates `class circle`.
+- The name is taken from the file name exactly as written - camko does not change its case. `camko add class shapes/Circle` creates `class Circle`, while `camko add class shapes/circle` creates `class circle`.
+- `--header-only` and `--source` belong to `camko add` only. Unlike the flags that override `camko.toml` settings, they do not correspond to any configuration key.
 - New files are picked up automatically by the next `camko build`, since sources are globbed when `.camko/CMakeLists.txt` is generated.
 
 ### `camko --regenerate-config`
