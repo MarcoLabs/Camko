@@ -1,4 +1,5 @@
 #include "AddOptions/AddClassOption.h"
+#include "AddOptions/AddCodeUnitOption.h"
 #include "AddOptions/AddHeaderOption.h"
 #include "AddOptions/AddSourceOption.h"
 #include "Utils/OptionsHelper.h"
@@ -11,9 +12,9 @@
 
 CommandError AddClassOption::Add(const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
-	auto conditions = std::array{config.addConfig.headerOnly};
+	auto conditions = utils::ConstructHeaderAndSourceConditions(config.addConfig);
 	
-	CommandError result = utils::ResolveOption<AddHeaderOption, AddSourceOption>(conditions, config, projectRoot, optionPath, optionName);
+	CommandError result = utils::ResolveOption<AddHeaderOption, AddSourceOption, AddCodeUnitOption>(conditions, config, projectRoot, optionPath, optionName);
 	if (! result.valid)
 	{
 		return result;

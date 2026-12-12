@@ -92,9 +92,7 @@ CommandError Config::Parse(const Marco::Toml& toml)
 
 CommandError Config::FillWithFlags(const std::vector<std::string> commandFlags)
 {
-	ConfigFlags::Apply(&Config::Instance(), commandFlags);
-
-	return CommandError{true, "No errors occured"};
+	return ConfigFlags::Apply(&Config::Instance(), commandFlags);
 }
 
 std::string Config::BuildTypeToString(BuildType type)
