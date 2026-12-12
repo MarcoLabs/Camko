@@ -17,7 +17,7 @@ namespace utils
 	{
 		static_assert(N - 1 == conditions.size(), "Number of conditions must be one less than the number of provided AddOptions");
 
-		if (conditions.empty()) // ...Rest is empty
+		if (conditions.empty())
 		{
 			FirstOption option{};
 			return option.Add(config, projectRoot, optionPath, optionName);
@@ -26,12 +26,7 @@ namespace utils
 		if (conditions.front())
 		{
 			FirstOption option{};
-
-			CommandError result = option.Add(config, projectRoot, optionPath, optionName);
-			if (! result.valid)
-			{
-				return result;
-			}
+			return option.Add(config, projectRoot, optionPath, optionName);
 		}
 
 		return ResolveOption<Rest...>(conditions.subspan(1), config, projectRoot, optionPath, optionName);
