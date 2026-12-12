@@ -1,6 +1,7 @@
 #include "AddCommand.h"
 #include "AddOptions/AddClassOption.h"
 #include "AddOptions/AddEnumOption.h"
+#include "AddOptions/AddNamespaceOption.h"
 #include "AddOptions/AddStructOption.h"
 #include "CommandError.h"
 #include "Utils/General.h"
@@ -14,9 +15,10 @@
 
 AddCommand::AddCommand()
 {
-	this->m_addOptions.emplace("class",  std::make_shared<AddClassOption>());
-	this->m_addOptions.emplace("enum",   std::make_shared<AddEnumOption>());
-	this->m_addOptions.emplace("struct", std::make_shared<AddStructOption>());
+	this->m_addOptions.emplace("class",     std::make_shared<AddClassOption>());
+	this->m_addOptions.emplace("enum",      std::make_shared<AddEnumOption>());
+	this->m_addOptions.emplace("struct",    std::make_shared<AddStructOption>());
+	this->m_addOptions.emplace("namespace", std::make_shared<AddNamespaceOption>());
 }
 
 CommandError AddCommand::Execute(const Config& config, const std::vector<std::string>& args, bool ranWithCustomFlags)
