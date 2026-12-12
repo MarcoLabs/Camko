@@ -1,6 +1,7 @@
 #include "Config.h"
 #include "CommandError.h"
 #include "ConfigFlags.h"
+#include "Utils/Macros.h"
 #include "marco/toml/TomlReader.h"
 #include <expected>
 #include <format>
@@ -16,10 +17,7 @@ Config& Config::Instance()
 CommandError Config::Parse(const std::filesystem::path& configFilepath)
 {
 	std::ifstream tomlFile(configFilepath);
-	if (! tomlFile.is_open())
-	{
-		return CommandError{false, "Could not find the camko config file"};
-	}
+	UTILS_RETURN_ERROR_IF(! tomlFile.is_open(), "Could not find the camko config file");
 
 	Marco::TomlReader reader{};
 	Marco::Toml toml = reader.Parse(tomlFile);
@@ -40,54 +38,36 @@ CommandError Config::Parse(std::string_view tomlString)
 CommandError Config::Parse(const Marco::Toml& toml)
 {
 	auto projectConfig = ParseProjectConfig(toml);
-	if (! projectConfig)
-	{
-		return projectConfig.error();
-	}
+	UTILS_EVALUATE_STD_EXPECTED(projectConfig);
 
 	this->projectConfig = *projectConfig;
 
 	auto buildConfig = ParseBuildConfig(toml);
-	if (! buildConfig)
-	{
-		return buildConfig.error();
-	}
+	UTILS_EVALUATE_STD_EXPECTED(buildConfig);
 
 	this->buildConfig = *buildConfig;
 
 	auto testsConfig = ParseTestsConfig(toml);
-	if (! testsConfig)
-	{
-		return testsConfig.error();
-	}
+	UTILS_EVALUATE_STD_EXPECTED(testsConfig);
 
 	this->testsConfig = *testsConfig;
 
 	auto dependenciesConfig = ParseDependenciesConfig(toml);
-	if (! dependenciesConfig)
-	{
-		return dependenciesConfig.error();
-	}
+	UTILS_EVALUATE_STD_EXPECTED(dependenciesConfig);
 
 	this->dependenciesConfig = *dependenciesConfig;
 	
 	auto examplesConfig = ParseExamplesConfig(toml);
-	if (! examplesConfig)
-	{
-		return examplesConfig.error();
-	}
+	UTILS_EVALUATE_STD_EXPECTED(examplesConfig);
 
 	this->examplesConfig = *examplesConfig;
 
 	auto extrasConfig = ParseExtrasConfig(toml);
-	if (! extrasConfig)
-	{
-		return extrasConfig.error();
-	}
+	UTILS_EVALUATE_STD_EXPECTED(extrasConfig);
 
 	this->extrasConfig = *extrasConfig;
 
-	return CommandError{true, "No errors occured while parsing config"};
+	return CommandError::NoError;
 }
 
 CommandError Config::FillWithFlags(const std::vector<std::string> commandFlags)
@@ -141,34 +121,22 @@ std::expected<ProjectConfig, CommandError> Config::ParseProjectConfig(const Marc
 	ProjectConfig config{};
 
 	auto projectSettings = toml["project"];
-	if (! projectSettings || ! (*projectSettings).get().IsObject())
-	{
-		return std::unexpected(CommandError{false, "Could not find the project table in camko config"});
-	}
+	UTILS_RETURN_UNEXPECTED_ERROR_IF(! projectSettings || ! (*projectSettings).get().IsObject(), "Could not find the project table in camko config");
 
 	auto name = (*projectSettings).get()["name"];
-	if (! name || ! name->get().IsString())
-	{
-		return std::unexpected(CommandError{false, "The name variable in camko config was not set or is not a string"});
-	}
+	UTILS_RETURN_UNEXPECTED_ERROR_IF(! name || ! name->get().IsString(), "The name variable in camko config was not set or is not a string");
 
 	config.name = name->get().AsString()->get();
 
 	auto version = (*projectSettings).get()["version"];
-	if (! version || ! version.value().get().IsString())
-	{
-		return std::unexpected(CommandError{false, "The version variable in camko config was not set or is not a string"});
-	}
+	UTILS_RETURN_UNEXPECTED_ERROR_IF(! version || ! version.value().get().IsString(), "The version variable in camko config was not set or is not a string");
 
 	config.version = version->get().AsString()->get();
 
 	auto description = (*projectSettings).get()["description"];
 	if (description)
 	{
-		if (! description->get().IsString())
-		{
-			return std::unexpected(CommandError{false, "The description variable in camko config must be a string"});
-		}
+		UTILS_RETURN_UNEXPECTED_ERROR_IF(! description->get().IsString(), "The description variable in camko config must be a string");
 
 		config.description = description->get().AsString()->get();
 	}
@@ -181,50 +149,32 @@ std::expected<BuildConfig, CommandError> Config::ParseBuildConfig(const Marco::T
 	BuildConfig config{};
 
 	auto buildSettings = toml["build"];
-	if (! buildSettings || ! buildSettings->get().IsObject())
-	{
-		return std::unexpected(CommandError{false, "Could not find the build table in camko config"});
-	}
+	UTILS_RETURN_UNEXPECTED_ERROR_IF(! buildSettings || ! buildSettings->get().IsObject(), "Could not find the build table in camko config");
 
 	auto type = buildSettings->get()["type"];
-	if (! type || ! type->get().IsString())
-	{
-		return std::unexpected(CommandError{false, "The build type in the build table is required and must be a string"});
-	}
+	UTILS_RETURN_UNEXPECTED_ERROR_IF(! type || ! type->get().IsString(), "The build type in the build table is required and must be a string");
 
 	config.type = Config::StringToBuildType(type->get().AsString()->get());
 
 	auto cppVersion = buildSettings->get()["cpp-version"];
-	if (! cppVersion || ! cppVersion->get().IsNumber())
-	{
-		return std::unexpected(CommandError{false, "The cpp-version in the build table is required and must be a nubmer"});
-	}
+	UTILS_RETURN_UNEXPECTED_ERROR_IF(! cppVersion || ! cppVersion->get().IsNumber(), "The cpp-version in the build table is required and must be a nubmer");
 
 	config.cppVersion = cppVersion->get().AsNumber().value();
 
 	auto sourceDirectory = buildSettings->get()["source-directory"];
-	if (! sourceDirectory || ! sourceDirectory->get().IsString())
-	{
-		return std::unexpected(CommandError{false, "The source-directory in the build table is required and must be a string"});
-	}
+	UTILS_RETURN_UNEXPECTED_ERROR_IF(! sourceDirectory || ! sourceDirectory->get().IsString(), "The source-directory in the build table is required and must be a string");
 
 	config.sourceDirectory = sourceDirectory->get().AsString()->get();
 
 	auto headerDirectory = buildSettings->get()["header-directory"];
-	if (! headerDirectory || ! headerDirectory->get().IsString())
-	{
-		return std::unexpected(CommandError{false, "The header-directory in the build table is required and must be a string"});
-	}
+	UTILS_RETURN_UNEXPECTED_ERROR_IF(! headerDirectory || ! headerDirectory->get().IsString(), "The header-directory in the build table is required and must be a string");
 
 	config.headerDirectory = headerDirectory->get().AsString()->get();
 
 	auto buildSystem = buildSettings->get()["build-system"];
 	if (buildSystem)
 	{
-		if (! buildSystem->get().IsString())
-		{
-			return std::unexpected(CommandError{false, "The build-system option in the build table must be a string. Make sure it correctly corresponds to an available build system on your system"});
-		}
+		UTILS_RETURN_UNEXPECTED_ERROR_IF(! buildSystem->get().IsString(), "The build-system option in the build table must be a string. Make sure it correctly corresponds to an available build system on your system");
 
 		config.buildSystem = buildSystem->get().AsString()->get();
 	}
@@ -232,10 +182,7 @@ std::expected<BuildConfig, CommandError> Config::ParseBuildConfig(const Marco::T
 	auto buildSharedLibs = buildSettings->get()["build-shared-libs"];
 	if (buildSharedLibs)
 	{
-		if (! buildSharedLibs->get().IsBool())
-		{
-			return std::unexpected(CommandError{false, "The build-shared-libs option in the build table must be a boolean"});
-		}
+		UTILS_RETURN_UNEXPECTED_ERROR_IF(! buildSharedLibs->get().IsBool(), "The build-shared-libs option in the build table must be a boolean");
 
 		config.buildSharedLibs = buildSharedLibs->get().AsBool().value();
 	}
@@ -243,10 +190,7 @@ std::expected<BuildConfig, CommandError> Config::ParseBuildConfig(const Marco::T
 	auto enableWarnings = buildSettings->get()["enable-warnings"];
 	if (enableWarnings)
 	{
-		if (! enableWarnings->get().IsBool())
-		{
-			return std::unexpected(CommandError{false, "The enable-warnings option in the build table must be a boolean"});
-		}
+		UTILS_RETURN_UNEXPECTED_ERROR_IF(! enableWarnings->get().IsBool(), "The enable-warnings option in the build table must be a boolean");
 
 		config.enableWarnings = enableWarnings->get().AsBool().value();
 	}
@@ -254,10 +198,7 @@ std::expected<BuildConfig, CommandError> Config::ParseBuildConfig(const Marco::T
 	auto warningsAsErrors = buildSettings->get()["warnings-as-errors"];
 	if (warningsAsErrors)
 	{
-		if (! warningsAsErrors->get().IsBool())
-		{
-			return std::unexpected(CommandError{false, "The warnings-as-errors option in the build table must be a boolean"});
-		}
+		UTILS_RETURN_UNEXPECTED_ERROR_IF(! warningsAsErrors->get().IsBool(), "The warnings-as-errors option in the build table must be a boolean");
 
 		config.warningsAsErrors = warningsAsErrors->get().AsBool().value();
 	}
@@ -265,10 +206,7 @@ std::expected<BuildConfig, CommandError> Config::ParseBuildConfig(const Marco::T
 	auto enableSanitizers = buildSettings->get()["enable-sanitizers"];
 	if (enableSanitizers)
 	{
-		if (! enableSanitizers->get().IsBool())
-		{
-			return std::unexpected(CommandError{false, "The enable-sanitizers option in the build table must be a boolean"});
-		}
+		UTILS_RETURN_UNEXPECTED_ERROR_IF(! enableSanitizers->get().IsBool(), "The enable-sanitizers option in the build table must be a boolean");
 
 		config.enableSanitizers = enableSanitizers->get().AsBool().value();
 	}
@@ -276,10 +214,7 @@ std::expected<BuildConfig, CommandError> Config::ParseBuildConfig(const Marco::T
 	auto enableLto = buildSettings->get()["enable-lto"];
 	if (enableLto)
 	{
-		if (! enableLto->get().IsBool())
-		{
-			return std::unexpected(CommandError{false, "The enable-lto option in the build table must be a boolean"});
-		}
+		UTILS_RETURN_UNEXPECTED_ERROR_IF(! enableLto->get().IsBool(), "The enable-lto option in the build table must be a boolean");
 
 		config.enableLto = enableLto->get().AsBool().value();
 	}
@@ -287,10 +222,7 @@ std::expected<BuildConfig, CommandError> Config::ParseBuildConfig(const Marco::T
 	auto enableCCache = buildSettings->get()["enable-ccache"];
 	if (enableCCache)
 	{
-		if (! enableCCache->get().IsBool())
-		{
-			return std::unexpected(CommandError{false, "The enable-ccache option in the build table must be a boolean"});
-		}
+		UTILS_RETURN_UNEXPECTED_ERROR_IF(! enableCCache->get().IsBool(), "The enable-ccache option in the build table must be a boolean");
 
 		config.enableCcache = enableCCache->get().AsBool().value();
 	}
@@ -305,10 +237,8 @@ std::expected<TestsConfig, CommandError> Config::ParseTestsConfig(const Marco::T
 	{
 		return TestsConfig{};
 	}
-	else if (! testsSettings->get().IsObject())
-	{
-		return std::unexpected(CommandError{false, "Could not find the tests table in camko config. Is it a table?"});
-	}
+
+	UTILS_RETURN_UNEXPECTED_ERROR_IF(! testsSettings->get().IsObject(), "Could not find the tests table in camko config. Is it a table");
 
 	TestsConfig config{};
 
@@ -319,10 +249,7 @@ std::expected<TestsConfig, CommandError> Config::ParseTestsConfig(const Marco::T
 	}
 	else
 	{
-		if (! enableTests->get().IsBool())
-		{
-			return std::unexpected(CommandError{false, "The enable-tests option in the tests table must be a boolean"});
-		}
+		UTILS_RETURN_UNEXPECTED_ERROR_IF(! enableTests->get().IsBool(), "The enable-tests option in the tests table must be a boolean");
 
 		config.enableTests = enableTests->get().AsBool().value();
 	}
@@ -333,10 +260,7 @@ std::expected<TestsConfig, CommandError> Config::ParseTestsConfig(const Marco::T
 	}
 
 	auto testsDirectory = testsSettings->get()["tests-directory"];
-	if (! testsDirectory || ! testsDirectory->get().IsString())
-	{
-		return std::unexpected(CommandError{false, "Could not find the tests-directory field in the tests table in camko config"});
-	}
+	UTILS_RETURN_UNEXPECTED_ERROR_IF(! testsDirectory || ! testsDirectory->get().IsString(), "Could not find the tests-directory field in the tests table in camko config");
 
 	config.testsDirectory = testsDirectory->get().AsString()->get();
 
@@ -368,28 +292,19 @@ std::expected<std::vector<DependencyConfig>, CommandError> Config::ParseDependen
 		RegularDependencyConfig config{};
 
 		auto name = dependency["name"];
-		if (! name || ! name->get().IsString())
-		{
-			return std::unexpected(CommandError{false, "The name in the dependencies array does not exist or isnt a string"});
-		}
+		UTILS_RETURN_UNEXPECTED_ERROR_IF(! name || ! name->get().IsString(), "The name in the dependencies array does not exist or isnt a string");
 
 		config.name = name->get().AsString()->get();
 
 		auto repo = dependency["repo"];
-		if (! repo || ! repo->get().IsString())
-		{
-			return std::unexpected(CommandError{false, "The repo in the dependencies array does not exist or isnt a string"});
-		}
+		UTILS_RETURN_UNEXPECTED_ERROR_IF(! repo || ! repo->get().IsString(), "The repo in the dependencies array does not exist or isnt a string");
 
 		config.repo = repo->get().AsString()->get();
 
 		auto version = dependency["version"];
 		if (version)
 		{
-			if (! version->get().IsString())
-			{
-				return std::unexpected(CommandError{false, "The version in the dependencies array does not exist or isnt a string"});
-			}
+			UTILS_RETURN_UNEXPECTED_ERROR_IF(! version->get().IsString(), "The version in the dependencies array does not exist or isnt a string");
 
 			config.version = version->get().AsString()->get();
 		}
@@ -398,10 +313,7 @@ std::expected<std::vector<DependencyConfig>, CommandError> Config::ParseDependen
 		auto linkTarget = dependency["link-target"];
 		if (linkTarget)
 		{
-			if (! linkTarget->get().IsString())
-			{
-				return std::unexpected(CommandError{false, "The link-target in the dependencies array isnt a string"});
-			}
+			UTILS_RETURN_UNEXPECTED_ERROR_IF(! linkTarget->get().IsString(), "The link-target in the dependencies array isnt a string");
 
 			config.linkTarget = linkTarget->get().AsString()->get();
 		}
@@ -429,10 +341,8 @@ std::expected<ExamplesConfig,CommandError> Config::ParseExamplesConfig(const Mar
 	{
 		return ExamplesConfig{};
 	}
-	else if (! enableExamples->get().IsBool())
-	{
-		return std::unexpected(CommandError{false, "The enable-examples in the examples table isnt a bool"});
-	}
+	
+	UTILS_RETURN_UNEXPECTED_ERROR_IF(! enableExamples->get().IsBool(), "The enable-examples in the examples table isnt a bool");
 
 	ExamplesConfig config{};
 
@@ -441,10 +351,7 @@ std::expected<ExamplesConfig,CommandError> Config::ParseExamplesConfig(const Mar
 	if (config.enableExamples)
 	{
 		auto examplesDirectory = examplesSettings->get()["examples-directory"];
-		if (! examplesDirectory || ! examplesDirectory->get().IsString())
-		{
-			return std::unexpected(CommandError{false, "Could not find the examples-directory field in the tests table in camko config"});
-		}
+		UTILS_RETURN_UNEXPECTED_ERROR_IF(! examplesDirectory || ! examplesDirectory->get().IsString(), "Could not find the examples-directory field in the tests table in camko config");
 
 		config.examplesDirectory = examplesDirectory->get().AsString()->get();
 	}
@@ -465,10 +372,7 @@ std::expected<ExtrasConfig, CommandError> Config::ParseExtrasConfig(const Marco:
 	auto preserveCache = extrasSettings->get()["preserve-cache"];
 	if (preserveCache)
 	{
-		if (! preserveCache->get().IsBool())
-		{
-			return std::unexpected(CommandError{false, "The preserve-cache in the extras table must be a bool"});
-		}
+		UTILS_RETURN_UNEXPECTED_ERROR_IF(! preserveCache->get().IsBool(), "The preserve-cache in the extras table must be a bool");
 
 		config.preserveCache = preserveCache->get().AsBool().value();
 	}
