@@ -1,8 +1,6 @@
 #include "AddCommand.h"
 #include "AddOptions/AddClassOption.h"
 #include "AddOptions/AddEnumOption.h"
-#include "AddOptions/AddHeaderOption.h"
-#include "AddOptions/AddSourceOption.h"
 #include "AddOptions/AddStructOption.h"
 #include "CommandError.h"
 #include "Utils/General.h"
@@ -23,10 +21,7 @@ AddCommand::AddCommand()
 
 CommandError AddCommand::Execute(const Config& config, const std::vector<std::string>& args, bool ranWithCustomFlags)
 {
-	if (args.size() < 2)
-	{
-		return CommandError{false, "Not enough arguments"};
-	}
+	UTILS_RETURN_ERROR_IF(args.size() < 2, "Not enough arguments");
 	
 	auto projectRoot = utils::GetCamkoProjectRootDirectory();
 	UTILS_EVALUATE_STD_UNEXPECTED(projectRoot);
@@ -35,8 +30,7 @@ CommandError AddCommand::Execute(const Config& config, const std::vector<std::st
 
 	std::span<const std::string> paths = std::span<const std::string>(args).subspan(1);
 	
-	CommandError result = ValidatePaths(paths);
-	UTILS_EVALUATE_COMMAND_ERROR(result);
+	UTILS_EVALUATE_COMMAND_ERROR(ValidatePaths(paths));
 	
 	for (const auto& path : paths)
 	{
@@ -49,8 +43,7 @@ CommandError AddCommand::Execute(const Config& config, const std::vector<std::st
 			targetOptionName.remove_prefix(pos + 1);
 		}
 
-		CommandError result = AddOptionToProject(option, config, *projectRoot, directory, targetOptionName);
-		UTILS_EVALUATE_COMMAND_ERROR(result);
+		UTILS_EVALUATE_COMMAND_ERROR(AddOptionToProject(option, config, *projectRoot, directory, targetOptionName));
 	}
 	
 	return CommandError{true, "No errors occured"};
@@ -65,10 +58,7 @@ CommandError AddCommand::ValidatePaths(const std::span<const std::string>& paths
 {
 	for (const auto& path : paths)
 	{
-		if (path.find("..") != std::string::npos || path[0] == '/')
-		{
-			return CommandError{false, std::format("Path {} must not include any instance of \"..\" nor a / at the beginning", path)};
-		}
+		UTILS_RETURN_ERROR_IF(path.find("..") != std::string::npos || path[0] == '/', std::format("Path {} must not include any instance of \"..\" nor a / at the beginning", path));
 	}
 
 	return CommandError{true, "No errors occured"};
@@ -76,13 +66,9 @@ CommandError AddCommand::ValidatePaths(const std::span<const std::string>& paths
 
 CommandError AddCommand::AddOptionToProject(std::string_view option, const Config& config, const std::filesystem::path& projectRoot, const std::filesystem::path& optionPath, std::string_view optionName)
 {
-	if (this->m_addOptions.find(std::string(option)) == this->m_addOptions.end())
-	{
-		return CommandError{false, std::format("Unknown option: {}", option)};
-	}
+	UTILS_RETURN_ERROR_IF(this->m_addOptions.find(std::string(option)) == this->m_addOptions.end(), std::format("Unknown option: {}", option));
 
-	CommandError result = this->m_addOptions.at(std::string(option))->Add(config, projectRoot, optionPath, optionName);
-	UTILS_EVALUATE_COMMAND_ERROR(result);
+	UTILS_EVALUATE_COMMAND_ERROR(this->m_addOptions.at(std::string(option))->Add(config, projectRoot, optionPath, optionName));
 	
 	return CommandError{true, "No errors occured"};
 }

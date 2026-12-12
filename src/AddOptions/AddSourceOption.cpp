@@ -12,15 +12,9 @@ CommandError AddSourceOption::Add(const Config& config, const std::filesystem::p
 	std::string sourceFilename = std::format("{}.cpp", optionName);
 	std::filesystem::path sourceFilePath(projectRoot / config.buildConfig.sourceDirectory / optionPath / sourceFilename);
 
-	if (! std::filesystem::exists(sourceFilePath))
-	{
-		CommandError result = utils::CreateDirectories(sourceFilePath.parent_path());
-		UTILS_EVALUATE_COMMAND_ERROR(result);
-	}
-	else
-	{
-		return CommandError{false, std::format("Could not create source file. {} already exists", sourceFilePath.string())};
-	}
+	UTILS_RETURN_ERROR_IF(std::filesystem::exists(sourceFilePath), std::format("Could not create source file. {} already exists", sourceFilePath.string()));
+	
+	UTILS_EVALUATE_COMMAND_ERROR(utils::CreateDirectories(sourceFilePath.parent_path()));
 
 	std::filesystem::path headerFilePath = (optionPath / std::format("{}.h", optionName)).lexically_normal();
 	
