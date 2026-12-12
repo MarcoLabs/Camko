@@ -74,6 +74,7 @@ struct ExtrasConfig
 struct AddConfig
 {
 	bool headerOnly = false;
+	bool source     = false;
 };
 
 using DependencyConfig = std::variant<SmallDependencyConfig, RegularDependencyConfig>;

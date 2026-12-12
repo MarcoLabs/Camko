@@ -31,4 +31,6 @@ namespace utils
 
 		return ResolveOption<Rest...>(conditions.subspan(1), config, projectRoot, optionPath, optionName);
 	}
+
+	std::array<bool, 2> ConstructHeaderAndSourceConditions(const AddConfig& addConfig);
 }
