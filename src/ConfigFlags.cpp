@@ -125,6 +125,8 @@ CommandError ConfigFlags::Apply(Config *config, const std::vector<std::string> &
 
 		Bind("preserve-cache", &Config::extrasConfig, &ExtrasConfig::preserveCache),
 
+		Bind("enable-moc", &Config::mocConfig, &MocConfig::enableMoc),
+
 		Bind("header-only", &Config::addConfig, &AddConfig::headerOnly),
 		Bind("source",      &Config::addConfig, &AddConfig::source)
 	};
