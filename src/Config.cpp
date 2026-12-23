@@ -67,6 +67,11 @@ CommandError Config::Parse(const Marco::Toml& toml)
 
 	this->extrasConfig = *extrasConfig;
 
+	auto mocConfig = ParseMocConfig(toml);
+	UTILS_EVALUATE_STD_EXPECTED(mocConfig);
+
+	this->mocConfig = *mocConfig;
+
 	return CommandError::NoError;
 }
 
@@ -375,6 +380,27 @@ std::expected<ExtrasConfig, CommandError> Config::ParseExtrasConfig(const Marco:
 		UTILS_RETURN_UNEXPECTED_ERROR_IF(! preserveCache->get().IsBool(), "The preserve-cache in the extras table must be a bool");
 
 		config.preserveCache = preserveCache->get().AsBool().value();
+	}
+
+	return config;
+}
+
+std::expected<MocConfig, CommandError> Config::ParseMocConfig(const Marco::Toml& toml)
+{
+	auto mocSettings = toml["moc"];
+	if (! mocSettings || ! mocSettings->get().IsObject())
+	{
+		return MocConfig{};
+	}
+
+	MocConfig config{};
+
+	auto enableMoc = mocSettings->get()["enable-moc"];
+	if (enableMoc)
+	{
+		UTILS_RETURN_UNEXPECTED_ERROR_IF(! enableMoc->get().IsBool(), "The enable-moc in the moc table must be a bool");
+
+		config.enableMoc = enableMoc->get().AsBool().value();
 	}
 
 	return config;

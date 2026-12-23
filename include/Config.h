@@ -71,6 +71,11 @@ struct ExtrasConfig
 	bool preserveCache = false;
 };
 
+struct MocConfig
+{
+	bool enableMoc = false;
+};
+
 struct AddConfig
 {
 	bool headerOnly = false;
@@ -97,6 +102,8 @@ public:
 	ExamplesConfig                 examplesConfig;
 	std::vector<DependencyConfig>  dependenciesConfig;
 	ExtrasConfig                   extrasConfig;
+	MocConfig                      mocConfig;
+	
 	AddConfig                      addConfig;
 
 	CommandError Parse(const std::filesystem::path& configFilepath);
@@ -117,4 +124,5 @@ private:
 	static std::expected<std::vector<DependencyConfig>, CommandError> ParseDependenciesConfig(const Marco::Toml& toml);
 	static std::expected<ExamplesConfig,                CommandError> ParseExamplesConfig(const Marco::Toml& toml);
 	static std::expected<ExtrasConfig,                  CommandError> ParseExtrasConfig(const Marco::Toml& toml);
+	static std::expected<MocConfig,                     CommandError> ParseMocConfig(const Marco::Toml& toml);
 };

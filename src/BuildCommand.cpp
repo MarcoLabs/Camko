@@ -9,6 +9,7 @@
 #include <format>
 #include <fstream>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <variant>
 #include <vector>
@@ -62,14 +63,16 @@ CommandError BuildCommand::ConfigureProject(const Config& config, const std::fil
 		"-DCAMKO_SOURCE_DIR=\"../{}\" "
 		"-DCAMKO_HEADER_DIR=\"../{}\" "
 		"-DCAMKO_ENABLE_TESTS={} "
-		"-DCAMKO_ENABLE_EXAMPLES={}",
+		"-DCAMKO_ENABLE_EXAMPLES={} "
+		"-DENABLE_MOC={}",
 		camkoDir.string(),
 		buildDir.string(),
 		Config::BuildTypeToString(config.buildConfig.type),
 		config.buildConfig.sourceDirectory,
 		config.buildConfig.headerDirectory,
 		(config.testsConfig.enableTests)       ? "ON" : "OFF",
-		(config.examplesConfig.enableExamples) ? "ON" : "OFF"
+		(config.examplesConfig.enableExamples) ? "ON" : "OFF",
+		(config.mocConfig.enableMoc            ? "ON" : "OFF")
 	);
 
 	if (config.testsConfig.enableTests)
@@ -133,6 +136,12 @@ void BuildCommand::ConstructCMakeLists(const std::filesystem::path& projectRoot,
 	partOfCmake = ConstructSantitizers();
 	fileContents += partOfCmake;
 
+	partOfCmake = ConstructHelperFunctions();
+	fileContents += partOfCmake;
+	
+	partOfCmake = ConstructMoc();
+	fileContents += partOfCmake;
+
 	partOfCmake = ConstructSourceFiles();
 	fileContents += partOfCmake;
 
@@ -193,12 +202,13 @@ std::string BuildCommand::ConstructUserConfigurableOptions(const Config& config)
 {
 	std::string partOfCmake{};
 
-	partOfCmake += std::format("option(BUILD_SHARED_LIBS      \"Build shared libraries instead of static\" {})\n", config.buildConfig.buildSharedLibs ? "ON" : "OFF");
-	partOfCmake += std::format("option(ENABLE_WARNINGS        \"Enable extra compiler warnings\"           {})\n", config.buildConfig.enableWarnings ? "ON" : "OFF");
-	partOfCmake += std::format("option(ENABLE_WARNINGS_AS_ERRORS \"Treat warnings as errors\"              {})\n", config.buildConfig.warningsAsErrors ? "ON" : "OFF");
-	partOfCmake += std::format("option(ENABLE_SANITIZERS      \"Build with ASan/UBSan enabled\"            {})\n", config.buildConfig.enableSanitizers ? "ON" : "OFF");
-	partOfCmake += std::format("option(ENABLE_LTO             \"Enable link-time optimization\"            {})\n", config.buildConfig.enableLto ? "ON" : "OFF");
-	partOfCmake += std::format("option(ENABLE_CCACHE          \"Use ccache if available\"                  {})\n\n", config.buildConfig.enableCcache ? "ON" : "OFF");
+	partOfCmake += std::format("option(BUILD_SHARED_LIBS      \"Build shared libraries instead of static\" {})\n",   config.buildConfig.buildSharedLibs ? "ON" : "OFF");
+	partOfCmake += std::format("option(ENABLE_WARNINGS        \"Enable extra compiler warnings\"           {})\n",   config.buildConfig.enableWarnings ? "ON" : "OFF");
+	partOfCmake += std::format("option(ENABLE_WARNINGS_AS_ERRORS \"Treat warnings as errors\"              {})\n",   config.buildConfig.warningsAsErrors ? "ON" : "OFF");
+	partOfCmake += std::format("option(ENABLE_SANITIZERS      \"Build with ASan/UBSan enabled\"            {})\n",   config.buildConfig.enableSanitizers ? "ON" : "OFF");
+	partOfCmake += std::format("option(ENABLE_LTO             \"Enable link-time optimization\"            {})\n",   config.buildConfig.enableLto ? "ON" : "OFF");
+	partOfCmake += std::format("option(ENABLE_CCACHE          \"Use ccache if available\"                  {})\n",   config.buildConfig.enableCcache ? "ON" : "OFF");
+	partOfCmake += std::format("option(ENABLE_MOC             \"Build the mocc tool\"                      {})\n\n", config.mocConfig.enableMoc ? "ON" : "OFF");
 	
 	partOfCmake += "set(CAMKO_ARTIFACTS_DIR \"${CMAKE_SOURCE_DIR}/artifacts\" CACHE PATH \"Directory for Camko artifact metadata\")\n";
 
@@ -265,24 +275,45 @@ endif()
 
 		const auto* regularDependencyConfig = std::get_if<RegularDependencyConfig>(&dependency);
 
-		partOfCmake += "include(FetchContent)\n\n";
-		partOfCmake += "FetchContent_Declare(\n";
-		partOfCmake += '\t' + regularDependencyConfig->name + '\n';
-		partOfCmake += "\tGIT_REPOSITORY " + regularDependencyConfig->repo + '\n';
+		std::string tag = regularDependencyConfig->version.empty() ? "HEAD" : regularDependencyConfig->version;
+		
+		partOfCmake += std::format(R"(camko_fetch({} {} {}))", regularDependencyConfig->name, regularDependencyConfig->repo, tag);
+		
+		partOfCmake.push_back('\n');
 
-		if (! regularDependencyConfig->version.empty())
-		{
-			partOfCmake += "\tGIT_TAG " + regularDependencyConfig->version + '\n';
-		}
+		partOfCmake += std::format(R"(if(CAMKO_ALL_SOURCES)
+	target_link_libraries(camko_core PUBLIC {0})
+else()
+	target_link_libraries(camko_core INTERFACE {0})
+endif()
 
-		partOfCmake += ")\nFetchContent_MakeAvailable(" + regularDependencyConfig->name + ")\n\n";
-
-		partOfCmake += "if(CAMKO_ALL_SOURCES)\n";
-		partOfCmake += "\ttarget_link_libraries(camko_core PUBLIC " + regularDependencyConfig->linkTarget + ")\n";
-		partOfCmake += "else()\n";
-		partOfCmake += "\ttarget_link_libraries(camko_core INTERFACE " + regularDependencyConfig->linkTarget + ")\n";
-		partOfCmake += "endif()\n\n";
+)", regularDependencyConfig->linkTarget);
 	}
+
+	return partOfCmake;
+}
+
+std::string BuildCommand::ConstructHelperFunctions()
+{
+	std::string partOfCmake{};
+
+	partOfCmake = R"(
+include(FetchContent)
+
+macro(camko_fetch name repo tag)
+	set(camko_dep_dir "${CMAKE_CURRENT_SOURCE_DIR}/deps/${name}-${tag}")
+	string(TOUPPER "${name}" camko_dep_upper)
+	if(EXISTS "${camko_dep_dir}/CMakeLists.txt")
+		set(FETCHCONTENT_SOURCE_DIR_${camko_dep_upper} "${camko_dep_dir}")
+	endif()
+	FetchContent_Declare(${name}
+		GIT_REPOSITORY ${repo}
+		GIT_TAG ${tag}
+		SOURCE_DIR "${camko_dep_dir}"
+	)
+	FetchContent_MakeAvailable(${name})
+endmacro()
+)";
 
 	return partOfCmake;
 }
@@ -388,6 +419,50 @@ endif()
 	return partOfCmake;
 }
 
+std::string BuildCommand::ConstructMoc()
+{
+	std::string partOfCmake{};
+
+	partOfCmake = R"(
+function(camko_moc_path result input)
+	if(ENABLE_MOC)
+		get_filename_component(root "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+		get_filename_component(absolute "${input}" ABSOLUTE)
+		file(RELATIVE_PATH relative "${root}" "${absolute}")
+		set(${result} "${CMAKE_BINARY_DIR}/gen/${relative}" PARENT_SCOPE)
+	else()
+		set(${result} "${input}" PARENT_SCOPE)
+	endif()
+endfunction()
+
+function(camko_moc result)
+	set(outputs)
+	foreach(input IN LISTS ARGN)
+		camko_moc_path(output "${input}")
+		if(ENABLE_MOC)
+			get_filename_component(absolute "${input}" ABSOLUTE)
+			get_filename_component(output_dir "${output}" DIRECTORY)
+			add_custom_command(
+				OUTPUT "${output}"
+				COMMAND ${CMAKE_COMMAND} -E make_directory "${output_dir}"
+				COMMAND mocc "${absolute}" "${output}"
+				DEPENDS mocc "${absolute}"
+				VERBATIM
+			)
+		endif()
+		list(APPEND outputs "${output}")
+	endforeach()
+	set(${result} "${outputs}" PARENT_SCOPE)
+endfunction()
+
+if(ENABLE_MOC)
+	camko_fetch(mocc https://github.com/MarcoLabs/Moc.git main)
+endif()
+)";
+
+	return partOfCmake;
+}
+
 std::string BuildCommand::ConstructSourceFiles()
 {
 	std::string partOfCmake{};
@@ -412,24 +487,42 @@ endif()
 file(GLOB_RECURSE CAMKO_ALL_SOURCES CONFIGURE_DEPENDS
 	"${CAMKO_SOURCE_DIR}/*.cpp"
 )
-list(FILTER CAMKO_ALL_SOURCES EXCLUDE REGEX ".*main\\.cpp$")
+list(FILTER CAMKO_ALL_SOURCES EXCLUDE REGEX "/main\\.cpp$")
+camko_moc(CAMKO_ALL_SOURCES ${CAMKO_ALL_SOURCES})
+
+set(CAMKO_HEADER_GLOBS
+	"${CAMKO_SOURCE_DIR}/*.h"
+	"${CAMKO_HEADER_DIR}/*.h"
+)
+if(CAMKO_ENABLE_TESTS)
+	list(APPEND CAMKO_HEADER_GLOBS "${CAMKO_TESTS_DIR}/*.h")
+endif()
+if(CAMKO_ENABLE_EXAMPLES)
+	list(APPEND CAMKO_HEADER_GLOBS "${CAMKO_EXAMPLES_PATH}/*.h")
+endif()
+
+file(GLOB_RECURSE CAMKO_ALL_HEADERS CONFIGURE_DEPENDS ${CAMKO_HEADER_GLOBS})
+camko_moc(CAMKO_MOC_HEADERS ${CAMKO_ALL_HEADERS})
+add_custom_target(camko_headers DEPENDS ${CAMKO_MOC_HEADERS})
 
 if(CAMKO_ALL_SOURCES)
 	add_library(camko_core ${CAMKO_ALL_SOURCES})
 else()
 	add_library(camko_core INTERFACE)
 endif()
+add_dependencies(camko_core camko_headers)
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${CAMKO_HEADER_DIR}")
+	camko_moc_path(CAMKO_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/${CAMKO_HEADER_DIR}")
 	if(CAMKO_ALL_SOURCES)
 		target_include_directories(camko_core
 			PUBLIC
-				${CMAKE_CURRENT_SOURCE_DIR}/${CAMKO_HEADER_DIR}
+				${CAMKO_INCLUDE_DIR}
 		)
 	else()
 		target_include_directories(camko_core
 			INTERFACE
-				${CMAKE_CURRENT_SOURCE_DIR}/${CAMKO_HEADER_DIR}
+				${CAMKO_INCLUDE_DIR}
 		)
 	endif()
 endif()
@@ -448,7 +541,9 @@ path = '''$<TARGET_FILE:${PROJECT_NAME}>'''
 "
 )
 
-add_executable(${PROJECT_NAME} ${CAMKO_SOURCE_DIR}/main.cpp)
+camko_moc(CAMKO_MAIN "${CAMKO_SOURCE_DIR}/main.cpp")
+add_executable(${PROJECT_NAME} ${CAMKO_MAIN})
+add_dependencies(${PROJECT_NAME} camko_headers)
 
 target_link_libraries(${PROJECT_NAME}
 	PRIVATE
@@ -497,18 +592,14 @@ if(CAMKO_ENABLE_TESTS)
 	)
 
 	if(CAMKO_TEST_SOURCES)
-		include(FetchContent)
-		FetchContent_Declare(
-			googletest
-			GIT_REPOSITORY https://github.com/google/googletest.git
-			GIT_TAG v1.14.0
-		)
+		camko_fetch(googletest https://github.com/google/googletest.git v1.14.0)
 		if(MSVC)
 			set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 		endif()
-		FetchContent_MakeAvailable(googletest)
 
-		add_executable(${PROJECT_NAME}_tests ${CAMKO_TEST_SOURCES})
+		camko_moc(CAMKO_MOC_TESTS ${CAMKO_TEST_SOURCES})
+		add_executable(${PROJECT_NAME}_tests ${CAMKO_MOC_TESTS})
+		add_dependencies(${PROJECT_NAME}_tests camko_headers)
 
 		string(APPEND CAMKO_ARTIFACTS
 "[targets.${PROJECT_NAME}_tests]
@@ -575,7 +666,9 @@ if(CAMKO_ENABLE_EXAMPLES)
 
 		set(CAMKO_EXAMPLE_TARGET "${CAMKO_EXAMPLE_NAME}_example")
 
-		add_executable(${CAMKO_EXAMPLE_TARGET} "${CAMKO_EXAMPLE_SRC}")
+		camko_moc(CAMKO_MOC_EXAMPLE "${CAMKO_EXAMPLE_SRC}")
+		add_executable(${CAMKO_EXAMPLE_TARGET} ${CAMKO_MOC_EXAMPLE})
+		add_dependencies(${CAMKO_EXAMPLE_TARGET} camko_headers)
 
 		string(APPEND CAMKO_ARTIFACTS
 "[targets.${CAMKO_EXAMPLE_TARGET}]
