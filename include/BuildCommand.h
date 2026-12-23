@@ -27,11 +27,14 @@ private:
 	static std::string ConstructExamplesOptions        (const Config& config);
 	static std::string ConstructDependencies           (const Config& config);
 
+	static std::string ConstructHelperFunctions();
+
 	static std::string ConstructBuildType              ();
 	static std::string ConstructTooling                ();
 	static std::string ConstructPositionIndependentCode();
 	static std::string ConstructCompilerWarnings       ();
 	static std::string ConstructSantitizers            ();
+	static std::string ConstructMoc                    ();
 	static std::string ConstructSourceFiles            ();
 	static std::string ConstructTesting                ();
 	static std::string ConstructExamples               ();

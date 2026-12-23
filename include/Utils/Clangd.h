@@ -1,11 +1,11 @@
 #pragma once
 
 #include "CommandError.h"
+#include "Config.h"
 #include <filesystem>
-#include <string>
 
 
 namespace utils
 {
-	CommandError CreateClangdFile(const std::filesystem::path& projectPath, const std::string& buildSystem);
+	CommandError CreateClangdFile(const std::filesystem::path& projectPath, const Config& config);
 };
