@@ -6,6 +6,7 @@
 #include "InitCommand.h"
 #include "RunCommand.h"
 #include "TestCommand.h"
+#include "UpdateCommand.h"
 #include <memory>
 
 CommandRegistry& CommandRegistry::Instance()
@@ -23,6 +24,7 @@ CommandRegistry::CommandRegistry()
 	this->m_commands.emplace("test", std::make_unique<TestCommand>());
 	this->m_commands.emplace("examples", std::make_unique<ExamplesCommand>());
 	this->m_commands.emplace("add", std::make_unique<AddCommand>());
+	this->m_commands.emplace("update", std::make_unique<UpdateCommand>());
 
 	this->m_commands.emplace("help", std::make_unique<HelpCommand>());
 	this->m_commands.emplace("--help", std::make_unique<HelpCommand>());
