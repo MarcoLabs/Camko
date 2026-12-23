@@ -41,7 +41,7 @@ CommandError InitCommand::Execute(const Config& config, const std::vector<std::s
 
 	UTILS_EVALUATE_COMMAND_ERROR(AddGitIgnoreFile(projectPath));
 
-	UTILS_EVALUATE_COMMAND_ERROR(utils::CreateClangdFile(projectPath, config.buildConfig.buildSystem));
+	UTILS_EVALUATE_COMMAND_ERROR(utils::CreateClangdFile(projectPath, config));
 
 	CommandError result{};
 	

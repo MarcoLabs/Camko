@@ -9,7 +9,6 @@
 #include <format>
 #include <fstream>
 #include <string>
-#include <string_view>
 #include <system_error>
 #include <variant>
 #include <vector>
@@ -35,7 +34,7 @@ std::string BuildCommand::Name() const
 
 CommandError BuildCommand::BuildProject(const Config& config, const std::filesystem::path& projectRoot, bool ranWithCustomFlags)
 {
-	utils::CreateClangdFile(projectRoot, config.buildConfig.buildSystem);
+	utils::CreateClangdFile(projectRoot, config);
 
 	const auto camkoDir = projectRoot / ".camko";
 	const auto buildDir = utils::GetBuildFolderPath(projectRoot, config.buildConfig.buildSystem);
