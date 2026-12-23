@@ -5,6 +5,8 @@
 #include "marco/utils/FileUtils.h"
 #include <expected>
 #include <filesystem>
+#include <format>
+#include <new>
 #include <system_error>
 
 std::expected<std::filesystem::path, CommandError> utils::GetCamkoProjectRootDirectory()
@@ -67,6 +69,11 @@ std::error_code utils::RemoveAllFoldersFrom(const std::filesystem::path& path, c
 	return ec;
 }
 
+std::filesystem::path utils::GetDependenciesFolderPath(const std::filesystem::path& projectRoot)
+{
+	return projectRoot / ".camko" / "dep";
+}
+
 CommandError utils::CreateDirectories(const std::filesystem::path& path)
 {
 	try
@@ -82,6 +89,26 @@ CommandError utils::CreateDirectories(const std::filesystem::path& path)
 	catch (const std::bad_alloc& e)
 	{
 		return CommandError{false, "std::bad_alloc thrown. Not enough memory in system"};
+	}
+
+	return CommandError::NoError;
+}
+
+CommandError utils::RemoveDirectories(const std::filesystem::path& path)
+{
+	try
+	{
+		std::error_code ec{};
+
+		std::filesystem::remove_all(path, ec);
+		if (ec)
+		{
+			return CommandError{false, std::format("Error while creating path to option. Error: {}", ec.message())};
+		}
+	}
+	catch (const std::bad_alloc& e)
+	{
+		return CommandError{false, "std::bad_alloc thrown. Memory allocation failed"};
 	}
 
 	return CommandError::NoError;
