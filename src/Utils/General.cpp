@@ -71,7 +71,7 @@ std::error_code utils::RemoveAllFoldersFrom(const std::filesystem::path& path, c
 
 std::filesystem::path utils::GetDependenciesFolderPath(const std::filesystem::path& projectRoot)
 {
-	return projectRoot / ".camko" / "dep";
+	return projectRoot / ".camko" / "deps";
 }
 
 CommandError utils::CreateDirectories(const std::filesystem::path& path)
@@ -103,7 +103,7 @@ CommandError utils::RemoveDirectories(const std::filesystem::path& path)
 		std::filesystem::remove_all(path, ec);
 		if (ec)
 		{
-			return CommandError{false, std::format("Error while creating path to option. Error: {}", ec.message())};
+			return CommandError{false, std::format("Error while deleting directories. Error: {}", ec.message())};
 		}
 	}
 	catch (const std::bad_alloc& e)
