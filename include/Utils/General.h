@@ -6,7 +6,6 @@
 #include <string>
 #include <string_view>
 #include <system_error>
-#include <vector>
 
 namespace utils
 {
@@ -16,8 +15,5 @@ namespace utils
 	std::filesystem::path GetBuildFolderPath(const std::filesystem::path& projectRoot, const std::string& buildSystem);
 	std::error_code RemoveAllFoldersFrom(const std::filesystem::path& path, const std::string& except = "");
 
-	std::filesystem::path GetDependenciesFolderPath(const std::filesystem::path& projectRoot);
-
 	CommandError CreateDirectories(const std::filesystem::path& path);
-	CommandError RemoveDirectories(const std::filesystem::path& path, const std::vector<std::string>& except = {});
 }

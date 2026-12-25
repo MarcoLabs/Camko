@@ -48,7 +48,7 @@ CommandError InitCommand::Execute(const Config& config, const std::vector<std::s
 	utils::SuppressOutput([&]
 	{
 		const auto camkoDir = projectPath / ".camko";
-		const auto buildDir = utils::GetBuildFolderPath(projectRootDir, config.buildConfig.buildSystem);
+		const auto buildDir = camkoDir    / "build" / config.buildConfig.buildSystem;
 
 		BuildCommand::ConstructCMakeLists(projectPath, config);
 
@@ -72,8 +72,6 @@ CommandError InitCommand::InitializeEmptyProject(const std::filesystem::path& pr
 	UTILS_EVALUATE_COMMAND_ERROR(utils::CreateDirectories(projectPath / ".camko"));
 
 	UTILS_EVALUATE_COMMAND_ERROR(utils::CreateDirectories(projectPath / ".camko" / "build"));
-
-	UTILS_EVALUATE_COMMAND_ERROR(utils::CreateDirectories(projectPath / ".camko" / "deps"));
 
 	UTILS_EVALUATE_COMMAND_ERROR(utils::CreateDirectories(projectPath / "include"));
 
