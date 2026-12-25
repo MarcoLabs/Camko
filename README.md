@@ -23,7 +23,6 @@
 	- [`camko test`](#camko-test)
 	- [`camko examples`](#camko-examples)
 	- [`camko add`](#camko-add)
-	- [`camko update`](#camko-update)
 	- [`camko --regenerate-config`](#camko---regenerate-config)
 	- [`camko help`](#camko-help)
 - [Configuration reference (`camko.toml`)](#configuration-reference-configtoml)
@@ -32,7 +31,6 @@
 	- [`[tests]`](#tests)
 	- [`[examples]`](#examples)
 	- [`[extras]`](#extras)
-	- [`[moc]`](#moc)
 	- [`[[dependencies]]`](#dependencies)
 - [Overriding configuration with flags](#overriding-configuration-with-flags)
 - [Minimal `camko.toml`](#minimal-configtoml)
@@ -306,18 +304,6 @@ private:
 - `--header-only` and `--source` belong to `camko add` only. Unlike the flags that override `camko.toml` settings, they do not correspond to any configuration key.
 - New files are picked up automatically by the next `camko build`, since sources are globbed when `.camko/CMakeLists.txt` is generated.
 
-### `camko update`
-
-```
-camko update
-```
-
-Reinstalls all of the project's dependencies, as listed in [`[[dependencies]]`](#dependencies). If the moc is enabled in [`[moc]`](#moc), it is reinstalled too.
-
-Google Test is **not** reinstalled, since camko always downloads the same version of it.
-
-- Must be run from inside a camko project.
-
 ### `camko --regenerate-config`
 
 ```
@@ -341,7 +327,7 @@ camko help [command]
 
 Prints general help, or detailed help for a specific command.
 
-- `command` - the subcommand to show help for (`init`, `add`, `update`, `build`, `run`, `test`, or `examples`). Optional; if omitted, camko prints its general help/usage summary.
+- `command` - the subcommand to show help for (`init`, `add`, `build`, `run`, `test`, or `examples`). Optional; if omitted, camko prints its general help/usage summary.
 - Running `camko help [command]` shows the same text as running that command with `-h` or `--help`.
 - Passing an unrecognized command name reports an error and points you back to `camko help [COMMAND]`.
 
@@ -479,27 +465,6 @@ For example:
 2. You change `build-system` to `"Ninja Multi-Config"` and build again. The `.camko/build/Unix Makefiles` directory is **not** deleted and stays next to the new `.camko/build/Ninja Multi-Config` directory.
 3. You set `preserve-cache` back to `false` and build again. The unused `.camko/build/Unix Makefiles` directory is now deleted, since it doesn't belong to the current build system.
 
-### `[moc]`
-
-The `[moc]` table is entirely optional. If it is omitted, the moc is **disabled**.
-
-| Key          | Type | Default | Description |
-|--------------|------|---------|-------------|
-| `enable-moc` | bool | `false` | Install the moc and run it over the project before building. |
-
-```toml
-[moc]
-enable-moc = true
-```
-
-When `enable-moc = true`, camko:
-
-1. Installs the moc.
-2. Modifies the project's `.clangd` file to include the moc's stub file, so that clangd doesn't report errors on the moc's custom syntax.
-3. Runs every project file through the moc before building the executable.
-
-Run [`camko update`](#camko-update) to reinstall the moc.
-
 ### `[[dependencies]]`
 
 Dependencies are declared as an array of tables and are fetched via CMake's `FetchContent`. Each entry pulls a dependency straight from a Git repository at a given tag/commit — there's no separate lock file or package manager involved.
@@ -633,9 +598,6 @@ examples-directory = "examples" # required when enable-examples = true
 [extras]
 preserve-cache = false       # keep build files of previous build systems when true
 
-[moc]
-enable-moc = false # run project files through the moc before building
-
 [[dependencies]]
 name = "fmt"
 repo = "https://github.com/fmtlib/fmt.git"
@@ -655,7 +617,7 @@ find-package-name = "nlohmann_json" # only needed if installed using a package m
 ## How it works
 
 1. `camko` parses `camko.toml` from your project root, then applies any command-line flags on top of it. A flag always wins over the value in the file, and the file is left untouched.
-2. It generates a `CMakeLists.txt` inside `.camko/`, translating each section of the resulting configuration into the corresponding CMake set up: project definition, C++ standard, build type, tooling, (ccache, `compile_commands.json`), warnings, sanitizers, LTO, dependencies (via `FetchContent`), source globbing, test registration, and install rules. If the moc is enabled, every project file is run through it before CMake compiles the executable.
+2. It generates a `CMakeLists.txt` inside `.camko/`, translating each section of the resulting configuration into the corresponding CMake set up: project definition, C++ standard, build type, tooling, (ccache, `compile_commands.json`), warnings, sanitizers, LTO, dependencies (via `FetchContent`), source globbing, test registration, and install rules.
 3. CMake is invoked with `.camko` as the source root (`-S .camko`) and the build system from `build-system` as its generator (`Ninja` unless configured otherwise), so all paths to your actual  `src/`/`include/`/`tests/` directories are resolved one level up from there. Build output goes into `.camko/build/`, in a subdirectory named after the build system (`.camko/build/Ninja`, `.camko/build/Unix Makefiles`, ...). By default, changing `build-system` discards the caches of the previous build systems; with `preserve-cache = true` in `[extras]` they are kept until `preserve-cache` is set back to `false` and the project is built again.
 4. CMake performs the actual compilation, and camko simply reports the result.
 
