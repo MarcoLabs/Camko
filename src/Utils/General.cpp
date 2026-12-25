@@ -123,6 +123,10 @@ CommandError utils::RemoveDirectories(const std::filesystem::path& path, const s
 	{
 		return CommandError{false, "std::bad_alloc thrown. Memory allocation failed"};
 	}
+	catch (const std::filesystem::filesystem_error& e)
+	{
+		return CommandError{false, std::format("Error: {}", e.what())};
+	}
 
 	return CommandError::NoError;
 }

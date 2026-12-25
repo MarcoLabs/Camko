@@ -10,6 +10,8 @@
 
 CommandError UpdateCommand::Execute(const Config& config, const std::vector<std::string>& args, bool ranWithCustomFlags)
 {
+	UTILS_RETURN_ERROR_IF(! args.empty(), "Too many arguments");
+	
 	auto projectRoot = utils::GetCamkoProjectRootDirectory();
 	UTILS_EVALUATE_STD_EXPECTED(projectRoot);
 
@@ -20,7 +22,9 @@ CommandError UpdateCommand::Execute(const Config& config, const std::vector<std:
 
 	std::filesystem::path buildDir = utils::GetBuildFolderPath(*projectRoot, config.buildConfig.buildSystem);
 
-	BuildCommand::BuildProject(config, *projectRoot, ranWithCustomFlags);
+	BuildCommand::ConstructCMakeLists(*projectRoot, config);
+	
+	UTILS_EVALUATE_COMMAND_ERROR(BuildCommand::BuildProject(config, *projectRoot, ranWithCustomFlags));
 
 	return CommandError::NoError;
 }
