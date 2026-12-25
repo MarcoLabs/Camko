@@ -48,7 +48,7 @@ CommandError InitCommand::Execute(const Config& config, const std::vector<std::s
 	utils::SuppressOutput([&]
 	{
 		const auto camkoDir = projectPath / ".camko";
-		const auto buildDir = camkoDir    / "build" / config.buildConfig.buildSystem;
+		const auto buildDir = utils::GetBuildFolderPath(projectRootDir, config.buildConfig.buildSystem);
 
 		BuildCommand::ConstructCMakeLists(projectPath, config);
 
