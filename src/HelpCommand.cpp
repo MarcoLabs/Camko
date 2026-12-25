@@ -128,6 +128,25 @@ Examples:
 	camko add header utils
 	camko add source networking/client
 	camko add class shapes/Circle shapes/Square
+)"},
+	{"update",
+R"(
+Reinstall the project's dependencies and the moc
+
+USAGE:
+camko update
+
+OPTIONS:
+-h, --help    Print help information
+
+Reinstalls every dependency listed under [[dependencies]] in camko config.
+If enable-moc is set to true in the [moc] table, the moc is reinstalled
+as well.
+
+Google Test is not reinstalled, since camko always downloads the same
+version of it.
+
+Note: must be run from inside a camko project.
 )"}
 };
 
