@@ -15,7 +15,7 @@ CommandError UpdateCommand::Execute(const Config& config, const std::vector<std:
 
 	std::filesystem::path dependenciesFolder = utils::GetDependenciesFolderPath(*projectRoot);
 
-	UTILS_EVALUATE_COMMAND_ERROR(utils::RemoveDirectories(dependenciesFolder));
+	UTILS_EVALUATE_COMMAND_ERROR(utils::RemoveDirectories(dependenciesFolder, std::vector<std::string>{kConstantDependencies.begin(), kConstantDependencies.end()}));
 	UTILS_EVALUATE_COMMAND_ERROR(utils::CreateDirectories(dependenciesFolder));
 
 	std::filesystem::path buildDir = utils::GetBuildFolderPath(*projectRoot, config.buildConfig.buildSystem);

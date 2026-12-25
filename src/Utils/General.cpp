@@ -7,7 +7,12 @@
 #include <filesystem>
 #include <format>
 #include <new>
+#include <print>
+#include <string>
 #include <system_error>
+#include <vector>
+
+static bool FilenameHasStringFromVectorLike(const std::vector<std::string>& v, const std::filesystem::path& path);
 
 std::expected<std::filesystem::path, CommandError> utils::GetCamkoProjectRootDirectory()
 {
@@ -59,7 +64,7 @@ std::error_code utils::RemoveAllFoldersFrom(const std::filesystem::path& path, c
 
 	for (const auto& file : std::filesystem::directory_iterator(path, ec))
 	{
-		
+
 		if (std::filesystem::is_directory(file) && file.path().filename().string() != except)
 		{
 			std::filesystem::remove_all(file);
@@ -94,16 +99,24 @@ CommandError utils::CreateDirectories(const std::filesystem::path& path)
 	return CommandError::NoError;
 }
 
-CommandError utils::RemoveDirectories(const std::filesystem::path& path)
+CommandError utils::RemoveDirectories(const std::filesystem::path& path, const std::vector<std::string>& except)
 {
 	try
 	{
 		std::error_code ec{};
 
-		std::filesystem::remove_all(path, ec);
-		if (ec)
+		for (const auto& directory : std::filesystem::directory_iterator{path})
 		{
-			return CommandError{false, std::format("Error while deleting directories. Error: {}", ec.message())};
+			if (FilenameHasStringFromVectorLike(except, directory.path()))
+			{
+				continue;
+			}
+
+			std::filesystem::remove_all(directory, ec);
+			if (ec)
+			{
+				return CommandError{false, std::format("Error while deleting directories. Error: {}", ec.message())};
+			}
 		}
 	}
 	catch (const std::bad_alloc& e)
@@ -112,4 +125,17 @@ CommandError utils::RemoveDirectories(const std::filesystem::path& path)
 	}
 
 	return CommandError::NoError;
+}
+
+bool FilenameHasStringFromVectorLike(const std::vector<std::string>& v, const std::filesystem::path& path)
+{
+	for (const auto& element : v)
+	{
+		if (path.filename().string().find(element) != std::string::npos)
+		{
+			return true;
+		}
+	}
+
+	return false;
 }

@@ -308,6 +308,8 @@ macro(camko_fetch name repo tag)
 	endif()
 	if(EXISTS "${camko_dep_dir}/CMakeLists.txt")
 		set(FETCHCONTENT_SOURCE_DIR_${camko_dep_upper} "${camko_dep_dir}")
+	else()
+		unset(FETCHCONTENT_SOURCE_DIR_${camko_dep_upper} CACHE)
 	endif()
 	FetchContent_Declare(${name}
 		GIT_REPOSITORY ${repo}

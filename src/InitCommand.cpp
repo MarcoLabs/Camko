@@ -73,6 +73,8 @@ CommandError InitCommand::InitializeEmptyProject(const std::filesystem::path& pr
 
 	UTILS_EVALUATE_COMMAND_ERROR(utils::CreateDirectories(projectPath / ".camko" / "build"));
 
+	UTILS_EVALUATE_COMMAND_ERROR(utils::CreateDirectories(projectPath / ".camko" / "deps"));
+
 	UTILS_EVALUATE_COMMAND_ERROR(utils::CreateDirectories(projectPath / "include"));
 
 	UTILS_EVALUATE_COMMAND_ERROR(utils::CreateDirectories(projectPath / "src"));
