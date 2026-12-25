@@ -494,7 +494,7 @@ enable-moc = true
 
 When `enable-moc = true`, camko:
 
-1. Installs the moc.
+1. Installs the [link text](https://github.com/MarcoLabs/Moc) marco moc.
 2. Modifies the project's `.clangd` file to include the moc's stub file, so that clangd doesn't report errors on the moc's custom syntax.
 3. Runs every project file through the moc before building the executable.
 
