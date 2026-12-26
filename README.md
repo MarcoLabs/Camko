@@ -38,6 +38,7 @@
 - [Minimal `camko.toml`](#minimal-configtoml)
 - [Full example `camko.toml`](#full-example-configtoml)
 - [How it works](#how-it-works)
+- [The name](#the-name)
 ---
 
 # Installation
@@ -662,3 +663,7 @@ find-package-name = "nlohmann_json" # only needed if installed using a package m
 ` camko run` doesn't implement its own incremental build tracking - it always triggers a build step first and relies on CMake to determine whether anything has actually changed. Arguments after a standalone `--` are passed to the built program untouched.
 
 `camko test` follows the same pattern as `camko run`: it builds first, then invokes CTest. It only runs when `[tests].enable-tests` is `true`, and it only knows about test files matching the `*_test.cpp` naming convention, built against Google Test. Likewise, `camko examples` only runs when `[examples].enable-examples` is `true`.
+
+## The name
+
+**camko** is a squashed “CMake” with a *-ko* ending, as in the Japanese 子 (*ko*, “child”): a little helper around CMake.
