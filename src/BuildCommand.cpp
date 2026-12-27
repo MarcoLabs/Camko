@@ -544,6 +544,14 @@ target_link_libraries(camko_core
 		project_sanitizers
 )
 
+if(ENABLE_MOC)
+	if(CAMKO_ALL_SOURCES)
+		target_link_libraries(camko_core PUBLIC moc_shared)
+	else()
+		target_link_libraries(camko_core INTERFACE moc_shared)
+	endif()
+endif()
+
 set(CAMKO_ARTIFACTS
 "[targets.${PROJECT_NAME}]
 type = \"executable\"
